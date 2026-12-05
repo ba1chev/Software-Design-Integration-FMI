@@ -28,3 +28,6 @@ TOPLO_ARCHIVE_RAW_DIR = DATA_DIR / "raw" / "toplo_archive"
 # Every folder with toplo.bg polls, oldest
 # source first; the outages are rebuilt from all.
 TOPLO_RAW_DIRS = (TOPLO_ARCHIVE_RAW_DIR, TOPLO_RAW_DIR)
+
+# Trained models, rebuilt by app.model_job.
+MODELS_DIR = DATA_DIR / "models"
