@@ -28,7 +28,8 @@ class CollectToploStore:
             self._last_hash.write_text(digest, encoding="utf-8")
 
         name = str(snapshot.relative_to(self._raw_dir)) if snapshot else None
-        self.log(polled_at, {"records": len(records), "sha256": digest, "snapshot": name})
+        entry = {"records": len(records), "sha256": digest, "snapshot": name}
+        self.log(polled_at, entry)
         return snapshot
 
     def log(self, polled_at: datetime, fields: dict[str, Any]) -> None:
