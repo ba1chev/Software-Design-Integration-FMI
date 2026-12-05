@@ -1,7 +1,7 @@
 # Цифров двойник на авариите в топлофикационната мрежа на София
 
 Course project for "Проектиране и интегриране на софтуерни системи" (FMI, 2026/2027),
-team 22. The homeworks are in [`homeworks/`](homeworks/), the prototype in `app/` and
+team 22. The homeworks are in [`docs/`](docs/), the prototype in `app/` and
 `db/`.
 
 ## Quick start
