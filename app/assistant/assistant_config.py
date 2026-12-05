@@ -15,6 +15,23 @@ TIMEOUT = 180
 # creativity is a risk rather than a feature.
 OPTIONS = {"temperature": 0.2}
 
+# Claude on Bedrock: low effort suits a chat whose
+# figures come from the tools, and the room for
+# thinking and the reply stays under SDK timeouts.
+CLAUDE_EFFORT = "low"
+CLAUDE_MAX_TOKENS = 16000
+
+# Added to the tool results of the last allowed
+# round, so the model answers instead of asking for
+# more; the tools stay listed, because changing them
+# would invalidate the earlier thinking blocks.
+FINAL_ROUND = "Отговори сега с данните, които вече имаш, без нови справки."
+
+# Shown when the model and its fallback decline.
+REFUSAL_ANSWER = (
+    "Моделът отказа да отговори на този въпрос. Опитайте да го зададете иначе."
+)
+
 SYSTEM_PROMPT = """\
 Ти си асистентът на цифровия двойник на авариите в топлофикационната мрежа на \
 София. Отговаряш на български, кратко и конкретно.
@@ -171,4 +188,15 @@ TOOLS = [
             "parameters": {"type": "object", "properties": {}}
         }
     }
+]
+
+# The same tools in the shape of the Claude
+# Messages API, which names the schema input_schema.
+CLAUDE_TOOLS = [
+    {
+        "name": tool["function"]["name"],
+        "description": tool["function"]["description"],
+        "input_schema": tool["function"]["parameters"]
+    }
+    for tool in TOOLS
 ]

@@ -3,9 +3,9 @@ import time
 from typing import Any
 from dataclasses import asdict
 
-import httpx
 from ollama import Client, Message
 
+from app.assistant.assistant_base import AssistantBase
 from app.assistant.assistant_call import AssistantCall
 from app.assistant.assistant_tools import AssistantTools
 from app.assistant.assistant_input import AssistantInput
@@ -13,16 +13,15 @@ from app.assistant.assistant_output import AssistantOutput
 from app.assistant.assistant_config import MAX_STEPS, OPTIONS, SYSTEM_PROMPT, TOOLS
 
 
-class Assistant:
-    """Answers questions about the twin with a local Ollama model and tool calling.
-    The model asks for tools, the tools call the Twin API and their answers go back to
-    the model until it writes the reply; after a few rounds it must answer, so a
+class AssistantOllama(AssistantBase):
+    """Assistant on a local Ollama model with tool calling, the default that keeps all
+    data on the machine. The model asks for tools, their answers go back as tool
+    messages until it writes the reply, and after a few rounds it must answer, so a
     confused model cannot loop forever."""
 
     def __init__(self, client: Client, tools: AssistantTools, model: str) -> None:
+        super().__init__(tools, "ollama", model)
         self._client = client
-        self._tools = tools
-        self._model = model
 
     def answer(self, input: AssistantInput) -> AssistantOutput:
         started = time.monotonic()
@@ -40,7 +39,7 @@ class Assistant:
                 name = tool_call.function.name
                 arguments = dict(tool_call.function.arguments or {})
                 result, error = self._run(name, arguments)
-                calls.append(AssistantCall(tool=name, arguments=arguments, error=error))
+                calls.append(self._call(name, arguments, error))
                 messages.append({
                     "role": "tool", "tool_name": name,
                     "content": json.dumps(result, ensure_ascii=False, default=str)
@@ -59,18 +58,3 @@ class Assistant:
             think=False, options=OPTIONS
         )
         return response.message
-
-    def _run(self, name: str, arguments: dict[str, Any]) -> tuple[Any, str | None]:
-        # A failed call goes back to the model as an
-        # error it can explain, not as a crash.
-        try:
-            return self._tools.run(name, arguments), None
-        except (TypeError, ValueError, httpx.HTTPError) as e:
-            return {"error": str(e)}, str(e)
-
-    def _output(self, answer: str | None, calls: list[AssistantCall],
-            started: float) -> AssistantOutput:
-        return AssistantOutput(
-            answer=(answer or "").strip(), calls=calls, model=self._model,
-            seconds=round(time.monotonic() - started, 1)
-        )

@@ -1,3 +1,4 @@
+from typing import Literal
 from functools import lru_cache
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -15,11 +16,20 @@ class Settings(BaseSettings):
 
     database_url: str = "postgresql+psycopg://twin:twin@localhost:5433/twin"
     debug: bool = False
-    # The assistant runs on a local Ollama model and
-    # reads the twin through its own public API.
-    ollama_url: str = "http://localhost:11434"
-    assistant_model: str = "qwen3:14b"
+    # The assistant reads the twin through its own
+    # public API, with the model chosen at startup:
+    # a local Ollama model or Claude on Bedrock.
     api_url: str = "http://127.0.0.1:8000"
+    assistant_provider: Literal["ollama", "bedrock"] = "ollama"
+    ollama_url: str = "http://localhost:11434"
+    ollama_model: str = "qwen3:14b"
+    bedrock_model: str = "anthropic.claude-sonnet-5-5"
+    # Retried when the main model declines a request.
+    bedrock_fallback_model: str = "anthropic.claude-sonnet-5"
+    # Unset means the AWS defaults (environment and
+    # ~/.aws), as with the AWS CLI.
+    aws_region: str | None = None
+    aws_profile: str | None = None
 
 
 # Cached, so the environment and the .env
