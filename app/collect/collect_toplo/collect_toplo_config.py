@@ -1,10 +1,7 @@
 # Public page of Toplofikatsia Sofia with the map
-# of breakdowns, repairs and affected zones.
+# of breakdowns, repairs and affected zones;
+# robots.txt allows it (only /media/ is not).
 TOPLO_URL = "https://toplo.bg/accidents-and-maintenance"
-
-# Identifies the project to the site; robots.txt
-# allows this page (only /media/ is disallowed).
-USER_AGENT = "FMI-heating-twin/0.1 (student digital twin project)"
 
 # Every record of the map is embedded in the page
 # as a JSON object assigned to this variable.

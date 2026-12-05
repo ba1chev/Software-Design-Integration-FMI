@@ -3,12 +3,12 @@ import sys
 from app.paths import TOPLO_RAW_DIR
 from app.collect.collect_toplo import CollectToploInput
 from app.collect.collect_toplo.collect_toplo_config import TOPLO_URL
-from app.collect.collect_builders import build_toplo_client, build_toplo_collect
+from app.collect.collect_builders import build_http_client, build_toplo_collect
 
 
 def main() -> int:
     input = CollectToploInput(url=TOPLO_URL, raw_dir=TOPLO_RAW_DIR)
-    with build_toplo_client() as client:
+    with build_http_client() as client:
         output = build_toplo_collect(client).collect(input)
 
     if output.error:
