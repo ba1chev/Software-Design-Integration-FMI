@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 
 import { api } from "../api/client";
-import type { AssistantCall, ChatTurn } from "../api/types";
+import type { AssistantCall, AssistantInfo, ChatTurn } from "../api/types";
 
 interface AssistantPanelProps {
   turns: ChatTurn[];
@@ -33,7 +33,14 @@ const HISTORY = 12;
 export default function AssistantPanel({ turns, onTurns }: AssistantPanelProps) {
   const [draft, setDraft] = useState("");
   const [pending, setPending] = useState(false);
+  const [info, setInfo] = useState<AssistantInfo | null>(null);
   const end = useRef<HTMLDivElement>(null);
+
+  // The provider is chosen when the API starts, so
+  // it is read once for the footer.
+  useEffect(() => {
+    api.assistant().then(setInfo).catch(() => setInfo(null));
+  }, []);
 
   // Braces matter: newer browsers return a promise
   // from scrollIntoView, which is not a clean-up.
@@ -63,7 +70,10 @@ export default function AssistantPanel({ turns, onTurns }: AssistantPanelProps) 
           ...current,
           {
             role: "assistant",
-            content: "Асистентът не е достъпен. Проверете дали Ollama работи локално.",
+            content:
+              info?.provider === "bedrock"
+                ? "Асистентът не е достъпен. Проверете достъпа до Amazon Bedrock (AWS профил, регион, модел)."
+                : "Асистентът не е достъпен. Проверете дали Ollama работи локално.",
             error: true
           }
         ])
@@ -160,7 +170,7 @@ export default function AssistantPanel({ turns, onTurns }: AssistantPanelProps) 
           </button>
         </div>
         <p className="mt-1.5 text-[10px] text-slate-400">
-          Локален модел qwen3:14b (Ollama) · данните идват от Twin API · решенията остават у вас
+          {modelLabel(info)} · данните идват от Twin API · решенията остават у вас
         </p>
       </form>
     </div>
@@ -239,4 +249,13 @@ function inline(text: string) {
       part
     )
   );
+}
+
+function modelLabel(info: AssistantInfo | null): string {
+  if (!info) {
+    return "AI асистент";
+  }
+  return info.provider === "bedrock"
+    ? `Claude (${info.model.replace(/^anthropic\./, "")}) в Amazon Bedrock`
+    : `Локален модел ${info.model} (Ollama)`;
 }

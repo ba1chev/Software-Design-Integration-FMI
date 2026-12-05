@@ -100,22 +100,31 @@ the replaced pipe count as avoided).
 
 ## AI assistant (proof of concept)
 
-A chat on a local Ollama model (`qwen3:14b`, set by `ASSISTANT_MODEL`), so no data
-leaves the machine and there are no API costs. It uses the plain Ollama client with
-tool calling, without an agent framework. Every tool is a call to the public Twin API
-(summary, outages, districts, risk, recommendations, scenarios, model quality), so
-the assistant never reads the database and sees exactly what the map shows.
+A chat with tool calling in one of two modes, chosen at startup by
+`ASSISTANT_PROVIDER`:
+
+| Mode | Model | Client | When |
+|---|---|---|---|
+| `ollama` (default) | `qwen3:14b`, local | plain Ollama client | no data leaves the machine, no costs |
+| `bedrock` | Claude Sonnet 5.5 (`anthropic.claude-sonnet-5-5`) | Anthropic SDK, `AnthropicBedrockMantle` | faster and more reliable answers; AWS credentials and Bedrock access needed |
+
+Both run the same tools, each a call to the public Twin API (summary, outages,
+districts, risk, recommendations, scenarios, model quality), so the assistant never
+reads the database and sees exactly what the map shows.
 
 - The answer lists the calls it rests on; the assistant only reads and simulates,
   it changes nothing.
 - Sums and shares are computed in the tools, because a small model adds numbers
   badly; the prompt makes it quote them and not guess causes beyond the factors the
   risk model returns.
-- An answer takes 10–45 s on a laptop (Apple Silicon, thinking off), which is
-  acceptable for a proof of concept but not for production.
+- On Bedrock, a declined request is retried on Claude Sonnet 5
+  (`BEDROCK_FALLBACK_MODEL`) by the SDK's refusal fallback middleware; the region
+  and credentials come from `AWS_REGION`/`AWS_PROFILE` or the AWS defaults.
+- With Ollama an answer takes 10–45 s on a laptop (Apple Silicon, thinking off).
 
 ```bash
-ollama pull qwen3:14b                       # once; ollama serve must be running
+ollama pull qwen3:14b                        # ollama mode; ollama serve must run
+ASSISTANT_PROVIDER=bedrock .venv/bin/python -m app.main   # Bedrock mode
 ```
 
 ## Data flow

@@ -176,10 +176,14 @@ export interface AssistantCall {
   error: string | null;
 }
 
-export interface AssistantAnswer {
+export interface AssistantInfo {
+  provider: "ollama" | "bedrock";
+  model: string;
+}
+
+export interface AssistantAnswer extends AssistantInfo {
   answer: string;
   calls: AssistantCall[];
-  model: string;
   seconds: number;
 }
 
