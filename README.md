@@ -1,4 +1,4 @@
-# Цифров двойник на авариите в топлофикационната мрежа на София
+# Digital Twin of Breakdowns in the Sofia District Heating Network
 
 Course project for "Проектиране и интегриране на софтуерни системи" (FMI, 2026/2027),
 team 22. The homeworks are in [`docs/`](docs/), the prototype in `app/` and
