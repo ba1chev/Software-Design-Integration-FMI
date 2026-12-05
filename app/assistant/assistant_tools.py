@@ -47,7 +47,19 @@ class AssistantTools:
         return tools[name](**arguments)
 
     def summary(self) -> Any:
-        return self._get("/api/summary")
+        # Plain names: the residents of a zone include
+        # people who do not use district heating.
+        summary = self._get("/api/summary")
+        return {
+            "people_without_heating": summary["affected_heated_residents"],
+            "all_residents_in_outage_zones": summary["affected_residents"],
+            "buildings_in_outage_zones": summary["affected_buildings"],
+            "current_outages_by_kind": summary["current_outages_by_kind"],
+            "outages_by_state": summary["outages_by_state"],
+            "data_age_minutes": summary["freshness_minutes"],
+            "temperature_now_c": summary["temperature_now_c"],
+            "temperature_min_24h_c": summary["temperature_min_24h_c"]
+        }
 
     def outages(self, state: str = "current", kind: str | None = None,
             area: str | None = None, limit: int = DEFAULT_LIMIT) -> Any:
