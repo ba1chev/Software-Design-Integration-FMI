@@ -1,0 +1,154 @@
+# OGC API - Features of the twin, served by pygeoapi straight from PostGIS.
+# The credentials are the local ones of docker-compose.yml.
+
+server:
+  bind:
+    host: 0.0.0.0
+    port: 80
+  url: http://localhost:5050
+  mimetype: application/json; charset=UTF-8
+  encoding: utf-8
+  languages:
+    - en-US
+  limits:
+    default_items: 100
+    max_items: 10000
+  map:
+    url: https://tile.openstreetmap.org/{z}/{x}/{y}.png
+    attribution: '&copy; <a href="https://openstreetmap.org/copyright">OpenStreetMap contributors</a>'
+
+logging:
+  level: ERROR
+
+metadata:
+  identification:
+    title: Digital twin of the heating outages in Sofia
+    description: >-
+      Outages of the district heating network of Sofia with their state and
+      affected residents, the network, the districts and the census addresses.
+    keywords:
+      - district heating
+      - outages
+      - digital twin
+      - Sofia
+    keywords_type: theme
+    terms_of_service: https://creativecommons.org/licenses/by/4.0/
+    url: https://github.com/ba1chev/Software-Design-Integration-FMI
+  license:
+    name: CC-BY 4.0
+    url: https://creativecommons.org/licenses/by/4.0/
+  provider:
+    name: FMI, team 22
+    url: https://github.com/ba1chev/Software-Design-Integration-FMI
+  contact:
+    name: Team 22
+    position: Students
+    address: 5 James Bourchier Blvd.
+    city: Sofia
+    stateorprovince: Sofia
+    postalcode: "1164"
+    country: Bulgaria
+    url: https://github.com/ba1chev/Software-Design-Integration-FMI
+    role: pointOfContact
+
+resources:
+  outages:
+    type: collection
+    title: Outages
+    description: >-
+      Breakdowns, repairs and affected supply zones from toplo.bg with their
+      state (published, active, overdue, restored) and affected residents.
+    keywords:
+      - outages
+    extents:
+      spatial:
+        bbox: [23.0, 42.5, 23.6, 42.85]
+        crs: http://www.opengis.net/def/crs/OGC/1.3/CRS84
+    providers:
+      - type: feature
+        name: PostgreSQL
+        data:
+          host: db
+          port: 5432
+          dbname: twin
+          user: twin
+          password: twin
+          search_path: [public]
+        id_field: id
+        table: outage_status
+        geom_field: geom
+
+  network:
+    type: collection
+    title: Heating network
+    description: Pipes of the district heating network from the 2009 master plan.
+    keywords:
+      - network
+    extents:
+      spatial:
+        bbox: [23.0, 42.5, 23.6, 42.85]
+        crs: http://www.opengis.net/def/crs/OGC/1.3/CRS84
+    providers:
+      - type: feature
+        name: PostgreSQL
+        data:
+          host: db
+          port: 5432
+          dbname: twin
+          user: twin
+          password: twin
+          search_path: [public]
+        id_field: id
+        table: network_segments
+        geom_field: geom
+
+  districts:
+    type: collection
+    title: Districts
+    description: The 24 administrative districts of Sofia.
+    keywords:
+      - districts
+    extents:
+      spatial:
+        bbox: [23.0, 42.5, 23.6, 42.85]
+        crs: http://www.opengis.net/def/crs/OGC/1.3/CRS84
+    providers:
+      - type: feature
+        name: PostgreSQL
+        data:
+          host: db
+          port: 5432
+          dbname: twin
+          user: twin
+          password: twin
+          search_path: [public]
+        id_field: code
+        table: districts
+        geom_field: geom
+
+  addresses:
+    type: collection
+    title: Census addresses
+    description: >-
+      Geocoded residential addresses with residents, dwellings, dwellings on
+      district heating and building year (census 2011).
+    keywords:
+      - addresses
+      - population
+    extents:
+      spatial:
+        bbox: [23.0, 42.5, 23.6, 42.85]
+        crs: http://www.opengis.net/def/crs/OGC/1.3/CRS84
+    providers:
+      - type: feature
+        name: PostgreSQL
+        data:
+          host: db
+          port: 5432
+          dbname: twin
+          user: twin
+          password: twin
+          search_path: [public]
+        id_field: id
+        table: addresses
+        geom_field: geom
