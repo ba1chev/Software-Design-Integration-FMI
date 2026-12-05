@@ -45,3 +45,15 @@ export const FEATURE_LABELS: Record<string, { label: string; unit?: string }> = 
   steam_m: { label: "Паропроводи в клетката", unit: "м" },
   trunk_distance_m: { label: "До най-близкия топлопровод", unit: "м" }
 };
+
+export const PIPE_LABELS: Record<string, string> = {
+  hot_water: "топлопровод",
+  steam: "паропровод"
+};
+
+// Colours of the two plans on the map and in the
+// panel: the model's choice and the age rule.
+export const PLAN_COLORS = {
+  recommended: "#7c3aed",
+  age: "#1e293b"
+};

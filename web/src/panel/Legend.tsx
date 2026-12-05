@@ -1,9 +1,9 @@
 import type { OutageKind } from "../api/types";
-import { KIND_COLORS, KIND_LABELS } from "../labels";
+import { KIND_COLORS, KIND_LABELS, PLAN_COLORS } from "../labels";
 
 const ORDER: OutageKind[] = ["accident", "no_heat_supply_zone", "disrupted_heat_supply_zone", "repairs"];
 
-export default function Legend({ risk }: { risk: boolean }) {
+export default function Legend({ risk, plan }: { risk: boolean; plan: boolean }) {
   return (
     <div className="pointer-events-auto rounded-xl bg-white/95 px-3 py-2 text-xs shadow-md ring-1 ring-slate-200 backdrop-blur">
       {ORDER.map((kind) => (
@@ -20,6 +20,18 @@ export default function Legend({ risk }: { risk: boolean }) {
         <span className="h-0.5 w-3 bg-cyan-700" />
         Топлопровод
       </div>
+      {plan && (
+        <div className="mt-1 border-t border-slate-100 pt-1.5">
+          <div className="flex items-center gap-2 py-0.5">
+            <span className="h-1 w-3 rounded-full" style={{ backgroundColor: PLAN_COLORS.recommended }} />
+            Препоръка за подмяна
+          </div>
+          <div className="flex items-center gap-2 py-0.5">
+            <span className="h-0 w-3 border-t-2 border-dashed" style={{ borderColor: PLAN_COLORS.age }} />
+            Подмяна само по възраст
+          </div>
+        </div>
+      )}
       {risk && (
         <div className="mt-1 border-t border-slate-100 pt-1.5">
           <div className="mb-1">Риск от авария (перцентил)</div>

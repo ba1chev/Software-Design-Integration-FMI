@@ -12,6 +12,7 @@ cp .env.example .env
 docker compose up -d                       # PostGIS :5433 and OGC API :5050
 .venv/bin/python -m app.harmonise_job      # load all sources into PostGIS
 .venv/bin/python -m app.model_job          # train the risk model, score the cells
+.venv/bin/python -m app.plan_job           # cut the network into pieces, K1 backtest
 .venv/bin/python -m app.main               # Twin API on :8000 (docs at /docs)
 cd web && npm install && npm run dev       # map on http://localhost:5173
 ```
@@ -31,8 +32,8 @@ every step upserts, so nothing is duplicated.
 
 | Service | URL | What it serves |
 |---|---|---|
-| Web UI | http://localhost:5173 | Live map: outages, districts, network, KPI panel |
-| Twin API | http://localhost:8000/docs | `/api/summary`, `/api/outages`, `/api/districts`, `/api/network`, `/api/risk`, `/api/models` |
+| Web UI | http://localhost:5173 | Live map: outages, districts, network, KPI panel; scenarios and recommendations |
+| Twin API | http://localhost:8000/docs | `/api/summary`, `/api/outages`, `/api/districts`, `/api/network`, `/api/risk`, `/api/models`, `/api/recommendations`, `POST /api/scenarios` |
 | OGC API – Features | http://localhost:5050 | Collections `outages`, `network`, `districts`, `addresses` (pygeoapi) |
 
 The state of an outage comes from the `outage_status` view: `restored` when the last
@@ -66,6 +67,37 @@ validation windows before the cutoff and made K3 worse, so the model uses the hi
 only. Every score comes with its tree SHAP values (`pred_contrib` of LightGBM), shown
 on the map as the factors of a cell.
 
+## Recommendations and what-if scenarios (K1)
+
+The network is cut at the cell borders into pieces (631, of which those of at least
+100 m are replacement units). The planning model turns the risk into expected
+resident-hours without heating (K1):
+
+- the risk model gives where accidents happen and the accidents of the last 90 days
+  give how many (the archive misses many short accidents, so its level is too low);
+- an accident costs the median people on district heating of a zone (capped by the
+  people of the cell) times the median published duration (48 h);
+- replacing pipe removes, in proportion to the replaced share of the cell's pipe,
+  the share of accidents that lie within 100 m of a trunk pipe (48 %).
+
+The recommendation is a 0-1 knapsack over the pieces within a budget in km, solved
+exactly with OR-Tools. The what-if simulator runs 2 000 Monte Carlo draws of the
+accidents per cell for a horizon, with the replaced pieces and an optional cold snap,
+and reports the mean and the 10–90 % band of accidents and K1 next to the base. The
+effect of the cold (+5 % accidents per degree of daily mean below 0 °C) is an explicit
+assumption: the archive is too sparse to estimate it and the live data of January
+will calibrate it.
+
+K1 backtest: a plan made at 01.09.2026 from the risk model trained before it, scored
+on the real resident-hours of the accidents after it (only accidents within 100 m of
+the replaced pipe count as avoided).
+
+| Budget | Recommendation | History only | Building age only |
+|---|---|---|---|
+| 5 km | 4.1 % | 2.0 % | 0.0 % |
+| 10 km | 10.8 % | 5.8 % | 0.0 % |
+| 20 km | 16.1 % | 14.6 % | 1.3 % |
+
 ## Data flow
 
 ```
@@ -82,6 +114,9 @@ Wayback ───┴─► harmonise_job (collect step) ──► data/raw/... �
 | `addresses` | Sofiaplan 218, census addresses with residents (НСИ 2011) | 90 897 |
 | `outages` | toplo.bg map, rebuilt from the collector snapshots | grows |
 | `weather_hours` | Open-Meteo, 92 days back and 7 days ahead | ~2 400 |
+| `risk_cells`, `risk_scores` | risk model, 500 m cells and their latest scores | 611 |
+| `plan_pieces` | network segments cut at the cell borders | 631 |
+| `model_runs` | every run of the models with its evaluation | grows |
 
 ## Code conventions
 

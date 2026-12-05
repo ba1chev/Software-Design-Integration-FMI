@@ -1,14 +1,16 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 import { api } from "./api/client";
-import type { Selection } from "./api/types";
+import type { PlanPieces, PlanRecommendation, Selection } from "./api/types";
 import { usePolling } from "./hooks/usePolling";
+import { useQuery } from "./hooks/useQuery";
 import type { LayerGroup } from "./map/mapLayers";
 import TwinMap from "./map/TwinMap";
 import LayerToggles from "./panel/LayerToggles";
 import Legend from "./panel/Legend";
 import OutageDetails from "./panel/OutageDetails";
 import OutageList from "./panel/OutageList";
+import PlanPanel from "./panel/PlanPanel";
 import RiskDetails from "./panel/RiskDetails";
 import SummaryCards from "./panel/SummaryCards";
 
@@ -17,6 +19,12 @@ import SummaryCards from "./panel/SummaryCards";
 const LIVE_MS = 60_000;
 const SLOW_MS = 5 * 60_000;
 const STATIC_MS = 60 * 60_000;
+
+type Tab = "monitor" | "plan";
+const TABS: { id: Tab; label: string }[] = [
+  { id: "monitor", label: "Наблюдение" },
+  { id: "plan", label: "Сценарии и препоръки" }
+];
 
 export default function App() {
   const summary = usePolling(api.summary, LIVE_MS);
@@ -28,13 +36,29 @@ export default function App() {
   const risk = usePolling(api.risk, SLOW_MS);
   const models = usePolling(api.models, SLOW_MS);
 
+  const [tab, setTab] = useState<Tab>("monitor");
+  const [budgetKm, setBudgetKm] = useState(10);
+  const recommendation = useQuery(() => api.recommendations(budgetKm), String(budgetKm));
+  const plan = useMemo(() => planPieces(recommendation.data), [recommendation.data]);
+
   const [selection, setSelection] = useState<Selection>(null);
   const [visible, setVisible] = useState<Record<LayerGroup, boolean>>({
     outages: true,
     risk: false,
     districts: true,
-    network: true
+    network: true,
+    plan: false
   });
+
+  // The plan is read against the risk, so both
+  // layers come on with the planning tab.
+  const openTab = (next: Tab) => {
+    setTab(next);
+    setSelection(null);
+    if (next === "plan") {
+      setVisible((value) => ({ ...value, risk: true, plan: true }));
+    }
+  };
 
   const outage =
     selection?.kind === "outage"
@@ -54,6 +78,7 @@ export default function App() {
         districts={districts.data}
         network={network.data}
         risk={risk.data}
+        plan={plan}
         visible={visible}
         selection={selection}
         onSelect={setSelection}
@@ -67,6 +92,21 @@ export default function App() {
           <h1 className="text-lg font-semibold leading-tight text-slate-900">
             Аварии в топлофикационната мрежа на София
           </h1>
+          <nav className="mt-3 flex rounded-lg bg-slate-100 p-0.5" aria-label="Изгледи">
+            {TABS.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => openTab(item.id)}
+                aria-pressed={tab === item.id}
+                className={`flex-1 rounded-md px-3 py-1 text-xs font-medium transition ${
+                  tab === item.id ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-700"
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </nav>
           {error && (
             <div className="mt-2 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700">
               Няма връзка с Twin API. Показани са последните заредени данни.
@@ -79,6 +119,16 @@ export default function App() {
             <OutageDetails outage={outage.properties} onClose={() => setSelection(null)} />
           ) : cell ? (
             <RiskDetails cell={cell.properties} onClose={() => setSelection(null)} />
+          ) : tab === "plan" ? (
+            <PlanPanel
+              budgetKm={budgetKm}
+              onBudget={setBudgetKm}
+              recommendation={recommendation.data}
+              loading={recommendation.loading}
+              models={models.data}
+              selectedId={selection?.kind === "piece" ? selection.id : null}
+              onSelect={(id) => setSelection({ kind: "piece", id })}
+            />
           ) : (
             <>
               <section className="space-y-3 px-4 py-3">
@@ -113,10 +163,27 @@ export default function App() {
       </aside>
 
       <div className="pointer-events-none absolute top-24 right-3">
-        <Legend risk={visible.risk} />
+        <Legend risk={visible.risk} plan={visible.plan} />
       </div>
     </div>
   );
+}
+
+// Both plans as one layer; the age plan is drawn
+// under the recommendation where they overlap.
+function planPieces(recommendation: PlanRecommendation | null): PlanPieces | null {
+  if (!recommendation) {
+    return null;
+  }
+  const feature = (plan: "recommended" | "age") => (piece: PlanRecommendation["age"][number]) => ({
+    type: "Feature" as const,
+    geometry: piece.geometry,
+    properties: { id: piece.id, plan }
+  });
+  return {
+    type: "FeatureCollection",
+    features: [...recommendation.age.map(feature("age")), ...recommendation.recommended.map(feature("recommended"))]
+  };
 }
 
 function Skeleton() {

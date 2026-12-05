@@ -66,7 +66,7 @@ export interface ModelRun {
   };
 }
 
-export type Selection = { kind: "outage" | "cell"; id: string } | null;
+export type Selection = { kind: "outage" | "cell" | "piece"; id: string } | null;
 
 export type Outages = FeatureCollection<MultiPolygon, OutageProperties>;
 export type Risk = FeatureCollection<Polygon, RiskProperties>;
@@ -84,3 +84,81 @@ export interface Summary {
   temperature_now_c: number | null;
   temperature_min_24h_c: number | null;
 }
+
+// What a typical accident costs and how often
+// accidents happen, as measured by the twin.
+export interface PlanImpact {
+  residents_per_accident: number;
+  hours_per_accident: number;
+  trunk_share: number;
+  accidents_per_day: number;
+}
+
+export interface PlanPiece {
+  id: string;
+  segment_id: string;
+  cell_id: string;
+  kind: "hot_water" | "steam";
+  length_m: number;
+  // Resident-hours avoided per year (K1).
+  value: number;
+  percentile: number;
+  built_year: number | null;
+  factors: RiskFactor[];
+  geometry: MultiLineString;
+}
+
+export interface PlanRecommendation {
+  budget_km: number;
+  base_k1: number;
+  recommended: PlanPiece[];
+  recommended_km: number;
+  avoided_recommended: number;
+  age: PlanPiece[];
+  age_km: number;
+  avoided_age: number;
+  impact: PlanImpact;
+}
+
+export interface PlanScenario {
+  replaced: string[];
+  temperature: number | null;
+  horizon_days: number;
+}
+
+export interface PlanEstimate {
+  mean: number;
+  low: number;
+  high: number;
+}
+
+export interface PlanOutcome {
+  accidents: PlanEstimate;
+  k1: PlanEstimate;
+}
+
+export interface PlanSimulation {
+  scenario: PlanScenario;
+  base: PlanOutcome;
+  result: PlanOutcome;
+  replaced_km: number;
+  cold_multiplier: number;
+  impact: PlanImpact;
+}
+
+// K1 backtest per budget in km: shares of the
+// real resident-hours each plan would avoid.
+export interface PlanBacktest {
+  recommended: number;
+  age: number;
+  history: number;
+  gain: number | null;
+  gain_history: number | null;
+}
+
+export interface PlanPieceProperties {
+  id: string;
+  plan: "recommended" | "age";
+}
+
+export type PlanPieces = FeatureCollection<MultiLineString, PlanPieceProperties>;

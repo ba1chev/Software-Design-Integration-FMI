@@ -1,7 +1,29 @@
-import type { Districts, ModelRun, Network, Outages, Risk, Summary } from "./types";
+import type {
+  Districts,
+  ModelRun,
+  Network,
+  Outages,
+  PlanRecommendation,
+  PlanScenario,
+  PlanSimulation,
+  Risk,
+  Summary
+} from "./types";
 
 async function get<T>(path: string): Promise<T> {
   const response = await fetch(path);
+  if (!response.ok) {
+    throw new Error(`${path}: ${response.status} ${response.statusText}`);
+  }
+  return (await response.json()) as T;
+}
+
+async function post<T>(path: string, body: unknown): Promise<T> {
+  const response = await fetch(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body)
+  });
   if (!response.ok) {
     throw new Error(`${path}: ${response.status} ${response.statusText}`);
   }
@@ -14,5 +36,8 @@ export const api = {
   districts: () => get<Districts>("/api/districts"),
   network: () => get<Network>("/api/network"),
   risk: () => get<Risk>("/api/risk"),
-  models: () => get<ModelRun[]>("/api/models")
+  models: () => get<ModelRun[]>("/api/models"),
+  recommendations: (budgetKm: number) =>
+    get<PlanRecommendation>(`/api/recommendations?budget_km=${budgetKm}`),
+  simulate: (scenario: PlanScenario) => post<PlanSimulation>("/api/scenarios", scenario)
 };

@@ -4,7 +4,8 @@ const LABELS: Record<LayerGroup, string> = {
   outages: "Прекъсвания",
   risk: "Риск от аварии",
   districts: "Райони",
-  network: "Топлопреносна мрежа"
+  network: "Топлопреносна мрежа",
+  plan: "План за подмяна"
 };
 
 interface LayerTogglesProps {

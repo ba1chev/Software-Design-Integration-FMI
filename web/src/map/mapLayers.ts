@@ -1,6 +1,6 @@
 import type { ExpressionSpecification, LayerSpecification } from "maplibre-gl";
 
-import { KIND_COLORS } from "../labels";
+import { KIND_COLORS, PLAN_COLORS } from "../labels";
 
 export const BASEMAP_STYLE = "https://tiles.openfreemap.org/styles/positron";
 export const SOFIA_CENTER: [number, number] = [23.3219, 42.6977];
@@ -32,6 +32,7 @@ export const LAYER_GROUPS = {
   districts: ["districts-fill", "districts-line", "districts-label"],
   risk: ["risk-fill", "risk-top"],
   network: ["network-line", "network-planned"],
+  plan: ["plan-casing", "plan-age", "plan-recommended"],
   outages: ["zones-fill", "zones-line", "outages-fill", "outages-line", "outages-overdue"]
 } as const;
 
@@ -110,6 +111,50 @@ export const LAYERS: LayerSpecification[] = [
     }
   },
   {
+    id: "plan-casing",
+    type: "line",
+    source: "plan",
+    layout: { "line-cap": "round", "line-join": "round" },
+    paint: {
+      "line-color": "#ffffff",
+      "line-width": ["interpolate", ["linear"], ["zoom"], 11, 5, 15, 10]
+    }
+  },
+  {
+    id: "plan-age",
+    type: "line",
+    source: "plan",
+    filter: ["==", ["get", "plan"], "age"],
+    paint: {
+      "line-color": PLAN_COLORS.age,
+      "line-width": ["interpolate", ["linear"], ["zoom"], 11, 2.5, 15, 5],
+      "line-dasharray": [1.2, 1]
+    }
+  },
+  {
+    id: "plan-recommended",
+    type: "line",
+    source: "plan",
+    filter: ["==", ["get", "plan"], "recommended"],
+    layout: { "line-cap": "round", "line-join": "round" },
+    paint: {
+      "line-color": PLAN_COLORS.recommended,
+      "line-width": ["interpolate", ["linear"], ["zoom"], 11, 3, 15, 7]
+    }
+  },
+  {
+    id: "plan-selected",
+    type: "line",
+    source: "plan",
+    filter: ["==", ["get", "id"], ""],
+    layout: { "line-cap": "round" },
+    paint: {
+      "line-color": "#0f172a",
+      "line-width": ["interpolate", ["linear"], ["zoom"], 11, 5, 15, 10],
+      "line-opacity": 0.6
+    }
+  },
+  {
     id: "zones-fill",
     type: "fill",
     source: "outages",
@@ -183,3 +228,7 @@ export const CLICKABLE_LAYERS = ["outages-fill", "zones-fill"];
 
 // A click that hits no outage selects a cell.
 export const RISK_LAYER = "risk-fill";
+
+// Plan pieces are picked before everything else,
+// because they are thin lines on top of the zones.
+export const PLAN_LAYERS = ["plan-recommended", "plan-age"];

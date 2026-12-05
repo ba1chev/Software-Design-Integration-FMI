@@ -1,4 +1,5 @@
 const numberFormat = new Intl.NumberFormat("bg-BG");
+const compactFormat = new Intl.NumberFormat("bg-BG", { notation: "compact", maximumFractionDigits: 1 });
 
 const dateFormat = new Intl.DateTimeFormat("bg-BG", {
   day: "2-digit",
@@ -10,6 +11,15 @@ const dateFormat = new Intl.DateTimeFormat("bg-BG", {
 
 export function formatNumber(value: number): string {
   return numberFormat.format(value);
+}
+
+// Large counts such as resident-hours, e.g. "5,9 млн.".
+export function formatCompact(value: number): string {
+  return compactFormat.format(value);
+}
+
+export function formatPercent(value: number, digits = 0): string {
+  return `${(value * 100).toFixed(digits).replace(".", ",")} %`;
 }
 
 export function formatDate(value: string | null): string {

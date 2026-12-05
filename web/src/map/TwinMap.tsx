@@ -7,13 +7,14 @@ import {
   type MapMouseEvent
 } from "maplibre-gl";
 
-import type { Districts, Network, Outages, Risk, Selection } from "../api/types";
+import type { Districts, Network, Outages, PlanPieces, Risk, Selection } from "../api/types";
 import { boundsOf } from "./geometry";
 import {
   BASEMAP_STYLE,
   CLICKABLE_LAYERS,
   LAYER_GROUPS,
   LAYERS,
+  PLAN_LAYERS,
   RISK_LAYER,
   SOFIA_CENTER,
   type LayerGroup
@@ -24,6 +25,7 @@ interface TwinMapProps {
   districts: Districts | null;
   network: Network | null;
   risk: Risk | null;
+  plan: PlanPieces | null;
   visible: Record<LayerGroup, boolean>;
   selection: Selection;
   onSelect: (selection: Selection) => void;
@@ -39,7 +41,7 @@ const FIT_PADDING = 80;
 const PANEL_PADDING = { top: 0, bottom: 0, left: 420, right: 0 };
 
 export default function TwinMap(props: TwinMapProps) {
-  const { outages, districts, network, risk, visible, selection, onSelect } = props;
+  const { outages, districts, network, risk, plan, visible, selection, onSelect } = props;
   const container = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<Map | null>(null);
   const onSelectRef = useRef(onSelect);
@@ -60,7 +62,7 @@ export default function TwinMap(props: TwinMapProps) {
     instance.setPadding(PANEL_PADDING);
 
     instance.on("load", () => {
-      for (const name of ["districts", "risk", "network", "outages"]) {
+      for (const name of ["districts", "risk", "network", "plan", "outages"]) {
         instance.addSource(name, { type: "geojson", data: EMPTY });
       }
       LAYERS.forEach((layer) => instance.addLayer(layer));
@@ -68,6 +70,13 @@ export default function TwinMap(props: TwinMapProps) {
     });
 
     instance.on("click", (event: MapMouseEvent) => {
+      // Hidden layers return no features, so the
+      // pieces are picked only while shown.
+      const [piece] = instance.queryRenderedFeatures(event.point, { layers: PLAN_LAYERS });
+      if (piece) {
+        onSelectRef.current({ kind: "piece", id: String(piece.properties.id) });
+        return;
+      }
       const [outage] = instance.queryRenderedFeatures(event.point, { layers: CLICKABLE_LAYERS });
       if (outage) {
         onSelectRef.current({ kind: "outage", id: String(outage.properties.id) });
@@ -78,7 +87,7 @@ export default function TwinMap(props: TwinMapProps) {
       const [cell] = instance.queryRenderedFeatures(event.point, { layers: [RISK_LAYER] });
       onSelectRef.current(cell ? { kind: "cell", id: String(cell.properties.id) } : null);
     });
-    for (const layer of [...CLICKABLE_LAYERS, RISK_LAYER]) {
+    for (const layer of [...PLAN_LAYERS, ...CLICKABLE_LAYERS, RISK_LAYER]) {
       instance.on("mouseenter", layer, () => (instance.getCanvas().style.cursor = "pointer"));
       instance.on("mouseleave", layer, () => (instance.getCanvas().style.cursor = ""));
     }
@@ -93,6 +102,7 @@ export default function TwinMap(props: TwinMapProps) {
   useSourceData(map, "districts", districts);
   useSourceData(map, "network", network);
   useSourceData(map, "risk", risk);
+  useSourceData(map, "plan", plan);
 
   useEffect(() => {
     if (!map) {
@@ -106,8 +116,8 @@ export default function TwinMap(props: TwinMapProps) {
 
   // Only a new selection moves the map; a refresh
   // of the data just keeps the highlight.
-  const dataRef = useRef({ outages, risk });
-  dataRef.current = { outages, risk };
+  const dataRef = useRef({ outages, risk, plan });
+  dataRef.current = { outages, risk, plan };
   const kind = selection?.kind;
   const id = selection?.id;
   useEffect(() => {
@@ -116,11 +126,13 @@ export default function TwinMap(props: TwinMapProps) {
     }
     map.setFilter("outage-selected", ["==", ["get", "id"], kind === "outage" ? id! : ""]);
     map.setFilter("risk-selected", ["==", ["get", "id"], kind === "cell" ? id! : ""]);
-    const source = kind === "outage" ? dataRef.current.outages : dataRef.current.risk;
-    const feature = source?.features.find((item) => item.properties.id === id);
-    const bounds = feature && boundsOf(feature.geometry.coordinates);
+    map.setFilter("plan-selected", ["==", ["get", "id"], kind === "piece" ? id! : ""]);
+    const sources = { outage: dataRef.current.outages, cell: dataRef.current.risk, piece: dataRef.current.plan };
+    const features: GeoJSON.Feature[] = kind ? (sources[kind]?.features ?? []) : [];
+    const feature = features.find((item) => item.properties?.id === id);
+    const bounds = feature && "coordinates" in feature.geometry && boundsOf(feature.geometry.coordinates);
     if (bounds) {
-      map.fitBounds(bounds, { padding: FIT_PADDING, maxZoom: kind === "cell" ? 14.5 : 16 });
+      map.fitBounds(bounds, { padding: FIT_PADDING, maxZoom: kind === "outage" ? 16 : 14.5 });
     }
   }, [map, kind, id]);
 
