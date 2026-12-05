@@ -1,4 +1,4 @@
-from shapely import make_valid
+from shapely import make_valid, union_all
 from geoalchemy2.elements import WKBElement
 from geoalchemy2.shape import from_shape
 from shapely.geometry.base import BaseGeometry
@@ -21,6 +21,14 @@ class HarmoniseGeometry:
         # cross themselves, which PostGIS rejects.
         parts = self._parts(make_valid(geometry), Polygon)
         return self._element(MultiPolygon(parts)) if parts else None
+
+    def union(self, parts: list[BaseGeometry]) -> BaseGeometry | None:
+        if not parts:
+            return None
+
+        # Each part is repaired first, because one
+        # invalid polygon makes the union fail.
+        return union_all([make_valid(part) for part in parts])
 
     def multilinestring(self, geometry: BaseGeometry | None) -> WKBElement | None:
         if geometry is None:

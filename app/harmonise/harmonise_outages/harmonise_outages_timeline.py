@@ -11,12 +11,13 @@ from app.harmonise.harmonise_outages.harmonise_outages_sighting import (
 
 
 class HarmoniseOutagesTimeline:
-    """Rebuilds the life of every toplo.bg record from the poll log of the collector.
-    Each successful poll points to the snapshot with its content hash, so the records
-    of every poll are known even though a snapshot is stored only on change, and a
-    poll whose snapshot is missing is counted and skipped."""
+    """Rebuilds the life of every toplo.bg record from the poll logs of the collectors.
+    Polls of all folders are merged by time, and each successful poll points to the
+    snapshot with its content hash, so the records of every poll are known although a
+    snapshot is stored only on change; a poll whose snapshot is missing is skipped."""
 
-    def build(self, raw_dir: Path) -> tuple[list[HarmoniseOutagesSighting], int]:
+    def build(self,
+            raw_dirs: tuple[Path, ...]) -> tuple[list[HarmoniseOutagesSighting], int]:
         snapshots: dict[str, Path] = {}
         first_seen: dict[str, datetime] = {}
         last_seen: dict[str, datetime] = {}
@@ -25,8 +26,7 @@ class HarmoniseOutagesTimeline:
         current = None
         skipped = 0
 
-        for line in (raw_dir / POLLS_FILE).read_text(encoding="utf-8").splitlines():
-            poll = json.loads(line)
+        for raw_dir, poll in self._polls(raw_dirs):
             digest = poll.get("sha256")
             # Failed polls have no hash and say
             # nothing about the published records.
@@ -57,3 +57,15 @@ class HarmoniseOutagesTimeline:
             for key in latest
         ]
         return sightings, skipped
+
+    def _polls(self, raw_dirs: tuple[Path, ...]) -> list[tuple[Path, dict[str, Any]]]:
+        polls = []
+        for raw_dir in raw_dirs:
+            # A collector that never ran has no log yet.
+            log = raw_dir / POLLS_FILE
+            if not log.exists():
+                continue
+            for line in log.read_text(encoding="utf-8").splitlines():
+                polls.append((raw_dir, json.loads(line)))
+
+        return sorted(polls, key=lambda item: item[1]["polled_at"])

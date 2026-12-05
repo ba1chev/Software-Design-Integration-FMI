@@ -33,23 +33,25 @@ class HarmoniseOutages(HarmoniseBase[
         self._writer = writer
 
     def harmonise(self, input: HarmoniseOutagesInput) -> HarmoniseOutput:
-        sightings, skipped = self._timeline.build(input.raw_dir)
+        sightings, skipped = self._timeline.build(input.raw_dirs)
         rows = [self._row(sighting) for sighting in sightings]
         rows_written = self._writer.upsert(Outage, rows)
         return HarmoniseOutput(rows=rows_written, skipped=skipped)
 
     def _row(self, sighting: HarmoniseOutagesSighting) -> dict[str, Any]:
         record = sighting.record
+        # A record can list several zones; merging
+        # them keeps one geometry per outage.
         parts = self._reader.geometries(record.get("GeolocationSerialized"))
-        geom = self._geometry.multipolygon(self._union(parts))
+        geom = self._geometry.multipolygon(self._geometry.union(parts))
         return {
             "id": str(record[ID_FIELD]),
-            "kind": TYPE_NAMES.get(record.get("Type"), UNKNOWN_KIND),
-            "status": record.get("Status"),
+            "kind": TYPE_NAMES.get(self._int(record.get("Type")), UNKNOWN_KIND),
+            "status": self._int(record.get("Status")),
             "name": record.get("Name"),
             "region": record.get("Region"),
             "addresses": record.get("Addresses"),
-            "locally": record.get("Locally"),
+            "locally": str(record.get("Locally")).lower() == "true",
             "starts_at": self._date(record.get("FromDate")),
             "expected_until": self._date(record.get("UntilDate")),
             "published_at": self._date(record.get("CreatedOn")),
@@ -58,16 +60,12 @@ class HarmoniseOutages(HarmoniseBase[
             "geom": geom
         }
 
-    def _union(self, parts: list) -> Any:
-        if not parts:
+    def _int(self, value: Any) -> int | None:
+        # Older captures store the codes as strings.
+        try:
+            return int(value)
+        except (TypeError, ValueError):
             return None
-
-        # A record can list several zones; merging
-        # them keeps one geometry per outage.
-        union = parts[0]
-        for part in parts[1:]:
-            union = union.union(part)
-        return union
 
     def _date(self, value: str | None) -> datetime | None:
         if not value:

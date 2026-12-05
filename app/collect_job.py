@@ -1,7 +1,7 @@
 import sys
 
-from app.paths import TOPLO_RAW_DIR
 from db.db_builders import build_database
+from app.paths import TOPLO_RAW_DIR, TOPLO_RAW_DIRS
 from app.collect.collect_toplo import CollectToploInput
 from app.harmonise.harmonise_outages import HarmoniseOutagesInput
 from app.collect.collect_toplo.collect_toplo_config import TOPLO_URL
@@ -32,7 +32,7 @@ def _harmonise_outages() -> None:
     try:
         with build_database().create_session() as session:
             harmonise = build_outages_harmonise(session)
-            output = harmonise.harmonise(HarmoniseOutagesInput(raw_dir=TOPLO_RAW_DIR))
+            output = harmonise.harmonise(HarmoniseOutagesInput(raw_dirs=TOPLO_RAW_DIRS))
     except Exception as e:
         print(f"outages not loaded: {e}", file=sys.stderr)
         return

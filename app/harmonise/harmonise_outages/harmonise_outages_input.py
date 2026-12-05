@@ -4,9 +4,9 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class HarmoniseOutagesInput:
-    """Immutable input of the outage harmonisation: the folder of the toplo.bg
-    collector with its poll log and snapshots. The whole folder is read on every run,
-    because the first and last time a record was seen can only be rebuilt from the
-    complete sequence of polls."""
+    """Immutable input of the outage harmonisation: the folders with a toplo.bg poll
+    log and snapshots, such as the Wayback captures and the live collector. All
+    folders are read on every run and their polls merged by time, because the first
+    and last sighting of a record can only be rebuilt from the whole sequence."""
 
-    raw_dir: Path
+    raw_dirs: tuple[Path, ...]

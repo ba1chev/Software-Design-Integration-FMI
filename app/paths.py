@@ -19,3 +19,12 @@ SOFIAPLAN_RAW_DIR = DATA_DIR / "raw" / "sofiaplan"
 # Hourly weather responses of Open-Meteo,
 # one file per download.
 METEO_RAW_DIR = DATA_DIR / "raw" / "meteo"
+
+# Captures of the toplo.bg map from the Wayback
+# Machine, the only history from before the
+# collector started, stored like the live polls.
+TOPLO_ARCHIVE_RAW_DIR = DATA_DIR / "raw" / "toplo_archive"
+
+# Every folder with toplo.bg polls, oldest
+# source first; the outages are rebuilt from all.
+TOPLO_RAW_DIRS = (TOPLO_ARCHIVE_RAW_DIR, TOPLO_RAW_DIR)

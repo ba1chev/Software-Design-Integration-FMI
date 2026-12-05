@@ -4,13 +4,18 @@ from pathlib import Path
 from collections.abc import Callable
 
 from db.db_builders import build_database
-from app.paths import METEO_RAW_DIR, SOFIAPLAN_RAW_DIR, TOPLO_RAW_DIR
-from app.harmonise import HarmoniseFileInput, HarmoniseOutput
 from app.collect.collect_meteo import CollectMeteoInput
-from app.harmonise.harmonise_outages import HarmoniseOutagesInput
+from app.collect.collect_archive import CollectArchiveInput
+from app.harmonise import HarmoniseFileInput, HarmoniseOutput
 from app.collect.collect_sofiaplan import CollectSofiaplanInput
+from app.harmonise.harmonise_outages import HarmoniseOutagesInput
+from app.collect.collect_toplo.collect_toplo_config import TOPLO_URL
+from app.paths import (
+    METEO_RAW_DIR, SOFIAPLAN_RAW_DIR, TOPLO_ARCHIVE_RAW_DIR, TOPLO_RAW_DIRS
+)
 from app.collect.collect_builders import (
-    build_http_client, build_meteo_collect, build_sofiaplan_collect
+    build_archive_collect, build_http_client, build_meteo_collect,
+    build_sofiaplan_collect
 )
 from app.collect.collect_sofiaplan.collect_sofiaplan_config import (
     ADDRESSES_DATASET, DISTRICTS_DATASET, NETWORK_DATASET
@@ -47,7 +52,7 @@ def main() -> int:
                 build_weather_harmonise(session), paths.get("meteo")
             )),
             ("outages", lambda: build_outages_harmonise(session).harmonise(
-                HarmoniseOutagesInput(raw_dir=TOPLO_RAW_DIR)
+                HarmoniseOutagesInput(raw_dirs=TOPLO_RAW_DIRS)
             ))
         ]
         for name, step in steps:
@@ -81,6 +86,18 @@ def _collect(refresh: bool) -> tuple[dict[int | str, Path], int]:
         else:
             print(f"meteo: {meteo.hours} hours")
             paths["meteo"] = meteo.path
+
+        input = CollectArchiveInput(url=TOPLO_URL, raw_dir=TOPLO_ARCHIVE_RAW_DIR)
+        archive = build_archive_collect(client).collect(input)
+        if archive.error:
+            print(f"archive: error: {archive.error}", file=sys.stderr)
+            errors += 1
+        else:
+            print(
+                f"archive: {archive.captures} captures, {archive.fetched} fetched, "
+                f"{archive.records} records, {archive.empty} empty, "
+                f"{archive.failed} failed"
+            )
 
     return paths, errors
 
