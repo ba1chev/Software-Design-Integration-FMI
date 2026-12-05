@@ -15,4 +15,4 @@ class HarmoniseBase(ABC, Generic[
 
     @abstractmethod
     def harmonise(self, input: THarmoniseInput) -> THarmoniseOutput:
-        pass
+        raise NotImplementedError("Must be implemented")
