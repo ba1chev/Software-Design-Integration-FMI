@@ -1,0 +1,344 @@
+% Домашна работа 2 -- план за реализация (D3: Implementation plan, 2--4 страници)
+% Компилира се както с pdfLaTeX, така и с XeLaTeX (напр. в Overleaf)
+\documentclass[10pt,a4paper]{article}
+
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[utf8]{inputenc}
+  \usepackage[T2A]{fontenc}
+  \usepackage[english,bulgarian]{babel}
+\else
+  \usepackage{fontspec}
+  \IfFontExistsTF{DejaVu Serif}{%
+    \setmainfont{DejaVu Serif}
+    \setsansfont{DejaVu Sans}
+    \setmonofont{DejaVu Sans Mono}
+  }{% локално (напр. Tectonic): Computer Modern Unicode, като при pdfLaTeX
+    \setmainfont{cmunrm.otf}[BoldFont=cmunbx.otf,ItalicFont=cmunti.otf,BoldItalicFont=cmunbi.otf]
+    \setsansfont{cmunss.otf}[BoldFont=cmunsx.otf,ItalicFont=cmunsi.otf,BoldItalicFont=cmunso.otf]
+    \setmonofont{cmuntt.otf}[BoldFont=cmuntb.otf,ItalicFont=cmunit.otf,BoldItalicFont=cmuntx.otf]
+  }
+  \usepackage{polyglossia}
+  \setdefaultlanguage{bulgarian}
+  \setotherlanguage{english}
+\fi
+
+\usepackage[margin=1.7cm]{geometry}
+\usepackage{tabularx}
+\usepackage{xltabular}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{array}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,calc}
+\usepackage[hidelinks]{hyperref}
+
+\captionsetup{font=small,labelfont=bf}
+\setlist{nosep,leftmargin=1.2em}
+\titlespacing*{\section}{0pt}{0.9ex}{0.4ex}
+\titlespacing*{\subsection}{0pt}{0.7ex}{0.3ex}
+\setlength{\parskip}{0.2em}
+\setlength{\parindent}{0pt}
+\emergencystretch=3em
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+% Цветове на диаграмата: топли тонове (топлофикация)
+\definecolor{layerfill}{HTML}{FDF0EC}
+\definecolor{layerdraw}{HTML}{C0533A}
+\definecolor{boxfill}{HTML}{F6C9BC}
+\definecolor{boxdraw}{HTML}{9E3B26}
+\definecolor{sidefill}{HTML}{EFEFEF}
+
+\begin{document}
+
+%-------------------------------------------------------------
+\begin{center}
+  {\Large\bfseries Цифров двойник на авариите\\[2pt]
+  в топлофикационната мрежа на София}\\[5pt]
+  {\normalsize Домашна работа 2: план за реализация (архитектура, технологии и план)}\\[6pt]
+  \begin{tabular}{ll}
+    \toprule
+    \textbf{Име и фамилия} & \textbf{Факултетен номер} \\
+    \midrule
+    Йоан Байчев    & 0MI0600328 \\
+    Калоян Марков  & 4MI0600392 \\
+    Илиан Запрянов & 8MI0600405 \\
+    Тугай Кафа     & 4MI0600275 \\
+    \bottomrule
+  \end{tabular}
+\end{center}
+
+В Домашна работа 1 определихме обхвата: двойник, който обединява авариите,
+мрежата, сградите, населението и времето и води до решения за подмяна и ремонт
+(показатели К1--К5, изисквания ФИ1--ФИ10). Тук описваме архитектурата, която
+ги реализира, избраните технологии и плана до предаването на 24.01.2027~г.
+Събирането на данни вече работи: от 05.12.2026~г. колекторът чете картата на
+toplo.bg на всеки 15~мин и пази всяка промяна, за да натрупаме история преди
+обучението на моделите.
+
+%-------------------------------------------------------------
+\section{Архитектура на цифровия двойник}
+
+Архитектурата следва референтния модел от лекциите в пет слоя (фиг.~\ref{fig:arch}):
+физически свят и източници, приемане на данните, ядро на двойника, услуги и
+потребителско изживяване. Сигурността, качеството на данните и наблюдаемостта
+минават през всички слоеве. Слоевете общуват само през ясни интерфейси:
+колекторите пишат в хранилището, услугите четат и пишат през ядрото, а
+интерфейсът и AI асистентът ползват само публичните API.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  layer/.style={draw=layerdraw, fill=layerfill, rounded corners=3pt, minimum width=14.2cm, minimum height=1.32cm},
+  box/.style={execute at begin node={\hyphenpenalty=10000\relax}, draw=boxdraw, fill=boxfill, rounded corners=2pt, font=\scriptsize, align=center, minimum height=0.86cm, inner sep=2pt},
+  lbl/.style={font=\scriptsize\bfseries, align=left, anchor=west, text=layerdraw},
+  side/.style={execute at begin node={\hyphenpenalty=10000\relax}, draw=black!45, fill=sidefill, rounded corners=3pt, font=\scriptsize, align=center, minimum width=1.75cm},
+  ar/.style={-{Stealth[length=1.8mm]}, draw=black!65, thick}]
+
+% Слоеве (отдолу нагоре)
+\node[layer] (L1) at (0,0) {};
+\node[layer] (L2) at (0,1.55) {};
+\node[layer] (L3) at (0,3.10) {};
+\node[layer] (L4) at (0,4.65) {};
+\node[layer] (L5) at (0,6.20) {};
+\foreach \l/\t in {L1/{01 Физически\\свят и\\източници}, L2/{02 Приемане\\на данните}, L3/{03 Ядро на\\двойника}, L4/{04 Услуги}, L5/{05 Изживяване}}
+  \node[lbl] at ($(\l.west)+(0.12,0)$) {\t};
+
+% 01 Източници
+\node[box, text width=2.3cm] (s1) at (-3.6,0) {Карта на авариите\\toplo.bg (15~мин)};
+\node[box, text width=2.3cm] (s2) at (-0.9,0) {Open-Meteo\\(почасово, прогноза)};
+\node[box, text width=2.9cm] (s3) at (2.0,0) {Sofiaplan: мрежа ОУП 2009,\\райони, адреси с население};
+\node[box, text width=1.9cm] (s4) at (4.85,0) {OpenStreetMap\\сгради, улици};
+
+% 02 Приемане
+\node[box, text width=4.0cm] (c1) at (-2.5,1.55) {Колектори (httpx, планировчик)\\сурови snapshot-и при промяна};
+\node[box, text width=4.7cm] (c2) at (2.75,1.55) {Хармонизация и качество\\GeoPandas, Shapely, PyProj (EPSG:4326)};
+
+% 03 Ядро
+\node[box, text width=4.3cm] (t1) at (-2.5,3.10) {PostgreSQL + PostGIS\\обекти, геометрии,\\история на състоянията};
+\node[box, text width=4.7cm] (t2) at (2.75,3.10) {Цифров модел: участък, квартал, сграда,\\прекъсване, метеонаблюдение и връзките им};
+
+% 04 Услуги
+\node[box, text width=2.55cm] (v1) at (-3.85,4.65) {ML: риск, прогноза,\\възстановяване, SHAP};
+\node[box, text width=1.6cm] (v2) at (-1.55,4.65) {What-if\\симулатор};
+\node[box, text width=1.6cm] (v3) at (0.45,4.65) {Препоръки\\OR-Tools};
+\node[box, text width=1.75cm] (v4) at (2.55,4.65) {OGC API --\\Features (pygeoapi)};
+\node[box, text width=1.75cm] (v5) at (4.65,4.65) {Twin API\\(FastAPI)};
+
+% 05 Изживяване
+\node[box, text width=5.6cm] (u1) at (-1.5,6.20) {Уеб интерфейс: React, MapLibre GL, deck.gl, ECharts\\карта, табла, сценарии, справка по адрес};
+\node[box, text width=3.4cm] (u2) at (3.75,6.20) {AI асистент (Ollama, qwen3)\\чат с tool calling към API};
+
+% Странична лента
+\node[side, minimum height=7.5cm, text width=1.75cm] (x) at (8.2,3.10) {\textbf{Хоризон-}\\\textbf{тално}\\[6pt]качество на данните\\[6pt]сигурност и роли\\[6pt]логове и наблюда-\\емост\\[6pt]Docker Compose\\[6pt]тестове};
+
+% Потоци
+\draw[ar] (s1.north) -- (s1.north |- c1.south);
+\draw[ar] (s2.north) -- ++(0,0.35) -| ([xshift=6mm]c1.south);
+\draw[ar] (s3.north) -- ++(0,0.35) -| ([xshift=-6mm]c2.south);
+\draw[ar] (s4.north) -- ++(0,0.35) -| ([xshift=10mm]c2.south);
+\draw[ar] (c1) -- (c2);
+\draw[ar] (c2.north) -- (t2.south);
+\draw[ar] (t2) -- (t1);
+\draw[ar] (t1.north) -- ++(0,0.3) -| (v1.south);
+\draw[ar] (t1.north) -- ++(0,0.3) -| (v2.south);
+\draw[ar] (t2.north) -- ++(0,0.3) -| (v3.south);
+\draw[ar] (t2.north) -- (v4.south);
+\draw[ar] (t2.north) -- ++(0,0.3) -| (v5.south);
+\draw[ar] (v1) -- (v2);
+\draw[ar] (v2) -- (v3);
+\draw[ar] (v5.north) -- ++(0,0.3) -| (u1.south);
+\draw[ar] (v4.north) -- ++(0,0.3) -| ([xshift=12mm]u1.south);
+\draw[ar] (u2.west) -- (u1.east);
+\draw[ar, dashed] (u2.south) -- ++(0,-0.36) -| (v5.north);
+\end{tikzpicture}
+\caption{Архитектура на двойника по петте слоя на референтния модел. Пунктирът е
+пътят на AI асистента: той не чете базата, а вика същите API като интерфейса.}
+\label{fig:arch}
+\end{figure}
+
+%-------------------------------------------------------------
+\section{Компоненти, отговорности и интерфейси}
+
+{\small
+\begin{xltabular}{\textwidth}{@{}P{2.75cm}LP{3.9cm}P{1.15cm}@{}}
+\toprule
+\textbf{Компонент} & \textbf{Отговорност} & \textbf{Интерфейси (вход $\rightarrow$ изход)} & \textbf{ФИ} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Компонент} & \textbf{Отговорност} & \textbf{Интерфейси (вход $\rightarrow$ изход)} & \textbf{ФИ} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+Колектори &
+Периодично четат източниците: toplo.bg на 15~мин, Open-Meteo на час, Sofiaplan и OSM еднократно. Пазят суровите данни и лог на всяко четене. &
+HTTP $\rightarrow$ snapshot-и (JSON/GeoJSON), \texttt{polls.jsonl} & 1--3 \\
+\addlinespace[2pt]
+Хармонизация и качество &
+Обща координатна система, свързване на всяка зона на прекъсване с участъци, сгради и жители (пространствено сечение), проверки за пълнота и своевременност. &
+snapshot-и $\rightarrow$ таблици в PostGIS с флагове за качество & 4 \\
+\addlinespace[2pt]
+Хранилище и цифров модел &
+Обектите и връзките им (\emph{източник, участък, квартал, сграда, прекъсване, метеонаблюдение}), текущото състояние и историята. Прекъсването минава през състоянията \emph{публикувано $\rightarrow$ активно $\rightarrow$ просрочено $\rightarrow$ възстановено}. &
+SQL/PostGIS; домейн модел в Python за услугите & 5 \\
+\addlinespace[2pt]
+OGC API -- Features &
+Публикува колекциите \emph{участъци, прекъсвания, квартали, риск} по стандарта на OGC. &
+PostGIS $\rightarrow$ GeoJSON по OGC API & 5 \\
+\addlinespace[2pt]
+ML услуга &
+Риск по участък и квартал за 7 дни, прогноза на броя аварии, време за възстановяване и обяснение на факторите. &
+признаци от ядрото $\rightarrow$ прогнози със SHAP стойности & 7 \\
+\addlinespace[2pt]
+What-if симулатор &
+Прилага сценарий (застудяване, подмяна на участъци, график на ремонти) върху моделите и сравнява К1--К4 с базата. &
+параметри $\rightarrow$ разпределение на К1--К4 & 8 \\
+\addlinespace[2pt]
+Препоръки &
+Избира участъците за подмяна при бюджет в км и прозорците за планирани ремонти, с обяснение. &
+риск, жители, бюджет $\rightarrow$ класиран списък & 9 \\
+\addlinespace[2pt]
+Twin API &
+Единна точка за интерфейса и асистента: състояние, риск, прогнози, сценарии, препоръки, отчети. &
+REST (OpenAPI), JSON, CSV/PDF & 6--10 \\
+\addlinespace[2pt]
+Уеб интерфейс &
+Карта на активните прекъсвания и риска, плъзгач по времето, табла с К1--К4, редактор на сценарии, справка по адрес. &
+Twin API и OGC API $\rightarrow$ браузър & 6, 8--10 \\
+\addlinespace[2pt]
+AI асистент &
+Отговаря на свободни въпроси („кои квартали са най-застрашени при $-10$\,\textdegree C?“), като вика инструменти на Twin API; само чете и пуска сценарии, не променя данни. &
+въпрос $\rightarrow$ извиквания на API $\rightarrow$ отговор с източници & 6--9 \\
+\end{xltabular}
+}
+
+\textbf{Пълен сценарий от данните до решението (демо).} (1) Колекторът засича нови
+аварии в Младост; (2) хармонизацията ги свързва с участъците и изчислява
+засегнатите жители; (3) прогнозата за времето показва застудяване до
+$-8$\,\textdegree C; (4) ML услугата вдига риска в съседните участъци и обяснява
+защо (история, възраст на застрояването, температура); (5) потребителят пуска
+сценарий „подмяна на 5~км при застудяване“ и сравнява К1 с базата; (6) получава
+класиран списък на участъците с ефекта на всеки; (7) пита асистента „защо
+участък X е първи?“ и получава отговор, основан на същите данни.
+
+%-------------------------------------------------------------
+\section{Технологии и обосновка}
+
+{\small
+\begin{xltabular}{\textwidth}{@{}P{2.55cm}P{3.6cm}L@{}}
+\toprule
+\textbf{Област} & \textbf{Технология} & \textbf{Обосновка (и разгледана алтернатива)} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Област} & \textbf{Технология} & \textbf{Обосновка (и разгледана алтернатива)} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+Език и API & Python 3.11+, FastAPI, SQLAlchemy + GeoAlchemy2 &
+Един език за данни, ML и API; FastAPI дава OpenAPI и асинхронност наготово. Spring Boot отпадна, защото ML частта пак щеше да е на Python. \\
+\addlinespace[2pt]
+Съхранение & PostgreSQL + PostGIS &
+Пространствени заявки (коя сграда е в зоната на прекъсването) и геометрии по OGC Simple Features. InfluxDB е излишен при около 1\,000 активни записа и часови метеоданни. \\
+\addlinespace[2pt]
+OGC стандарт & OGC API -- Features чрез pygeoapi &
+Стандартен достъп до слоевете на двойника, който всеки ГИС клиент (напр. QGIS) може да ползва; pygeoapi е референтна реализация с PostGIS доставчик. SensorThings API не е избран, защото нямаме сензори, а метеоданните са готови временни редове. \\
+\addlinespace[2pt]
+Геообработка & GeoPandas, Shapely, PyProj &
+Свързване на полигоните на авариите с мрежата, сградите и адресите; превръщане между координатните системи на източниците. \\
+\addlinespace[2pt]
+Машинно обучение & LightGBM, scikit-learn, lifelines, SHAP &
+Градиентното усилване работи добре с малко таблични данни (около 7 седмици история); lifelines моделира времето до възстановяване и при още незатворени аварии; SHAP дава обяснимост. Дълбоки модели отпаднаха заради малкото данни. \\
+\addlinespace[2pt]
+Препоръки & Google OR-Tools &
+Изборът на участъци при бюджет в км е задача за раница (knapsack); OR-Tools я решава точно и бързо. \\
+\addlinespace[2pt]
+AI асистент & Ollama, qwen3:14b (резерва: qwen3.5:9b) &
+Локален модел с tool calling: данните не напускат машината и няма разходи за API. Ползваме директно клиента на Ollama вместо LangChain, за да няма излишен слой; асистентът е PoC. \\
+\addlinespace[2pt]
+Интерфейс & React + Vite + TypeScript, MapLibre GL, deck.gl, ECharts, Tailwind + shadcn/ui &
+Интерактивна векторна карта с 3D сгради, heatmap и плъзгач по времето (deck.gl), табла и сравнение на сценарии. Streamlit отпадна заради ограничения интерфейс. \\
+\addlinespace[2pt]
+Разработка & Git, Docker Compose, pytest, ruff &
+Стартиране с една команда; тестове на парсерите (сайтът може да промени формата си) и на моделите. \\
+\end{xltabular}
+}
+
+%-------------------------------------------------------------
+\section{План за реализация}
+
+Работим в седмични итерации. Всяка завършва с проверим междинен резултат
+(MS), а събирането на данни тече паралелно през цялото време. Последната
+седмица от историята (15--21.01) се пази настрана, за да оценим моделите на
+данни, които не са виждали (К3, К4).
+
+\begin{center}\small
+\begin{tabularx}{\textwidth}{@{}P{1.85cm}LP{4.5cm}@{}}
+\toprule
+\textbf{Период} & \textbf{Задачи} & \textbf{Междинен резултат} \\
+\midrule
+05.12--17.12 & Колектор на toplo.bg (работи), обхват и архитектура (ДР1, ДР2). & Натрупана история, одобрен план \\
+\addlinespace[2pt]
+18.12--24.12 & Скелет на проекта и Docker Compose; схема в PostGIS; зареждане на Sofiaplan, OSM и Open-Meteo. & MS1: всички източници в PostGIS \\
+\addlinespace[2pt]
+25.12--31.12 & Хармонизация и състояния на прекъсванията; pygeoapi колекции; карта с активните прекъсвания. & MS2: жива карта със засегнатите жители (К5) \\
+\addlinespace[2pt]
+01.01--07.01 & Признаци и модели за риск, прогноза и възстановяване; SHAP; табла с К1--К4. & MS3: слой на риска с обяснения \\
+\addlinespace[2pt]
+08.01--14.01 & What-if симулатор, оптимизация на препоръките, инструменти и чат на AI асистента. & MS4: сценарий от данните до препоръка \\
+\addlinespace[2pt]
+15.01--21.01 & Оценка на К1--К4 на отложения период; тестове; техническа документация (12--16 стр.). & MS5: измерени показатели, документация \\
+\addlinespace[2pt]
+22.01--24.01 & Презентация и репетиция на демото; предаване на кода и документацията. & Краен резултат (D4) \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\textbf{Разпределение на отговорностите.} Всеки член отговаря за свой компонент
+от край до край, включително екрана му в интерфейса, тестовете и раздела му в
+документацията. Така индивидуалният принос се вижда в кода и на защитата.
+
+\begin{center}\small
+\begin{tabularx}{\textwidth}{@{}P{2.6cm}P{4.6cm}L@{}}
+\toprule
+\textbf{Член} & \textbf{Роля} & \textbf{Компоненти и резултати} \\
+\midrule
+Йоан Байчев & Архитектура и интеграция, AI асистент &
+Скелет на проекта, Docker Compose, Twin API (общите части), AI асистент с инструментите му, чат панел, интеграция и демо. \\
+\addlinespace[2pt]
+Калоян Марков & Данни и качество &
+Колектори, хармонизация, схема в PostGIS, проверки за качество, екран за състоянието на данните. \\
+\addlinespace[2pt]
+Илиан Запрянов & Цифров модел и услуги &
+Домейн модел и състояния, OGC API -- Features (pygeoapi), What-if симулатор, карта и редактор на сценарии. \\
+\addlinespace[2pt]
+Тугай Кафа & Машинно обучение и решения &
+Модели за риск, прогноза и възстановяване, SHAP, оптимизация на препоръките, табла с К1--К4 и оценката им. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\textbf{Рискове и мерки.}
+\begin{itemize}
+  \item \textbf{Малко история:} около 7 седмици данни. Мярка: прости и обясними
+  модели, оценка спрямо наивна база, при нужда риск по квартал вместо по участък.
+  \item \textbf{Промяна на сайта на toplo.bg:} парсерът е покрит с тестове, а
+  страница без записи се логва като грешка, не като „няма аварии“. Вече открихме,
+  че полето \texttt{AccidentId} се генерира наново при всяко зареждане, затова за
+  идентификатор ползваме \texttt{ContentItemId}.
+  \item \textbf{Пропуски в събирането:} колекторът работи на лаптоп; пропуските
+  се виждат в лога на четенията и се маркират като липсващи данни, не като нули.
+  \item \textbf{Грешни отговори на езиковия модел:} асистентът отговаря само с
+  данни от инструментите и показва кои извиквания е направил; решенията остават
+  у потребителя.
+\end{itemize}
+
+\end{document}
