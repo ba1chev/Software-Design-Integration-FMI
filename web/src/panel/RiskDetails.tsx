@@ -32,7 +32,9 @@ export default function RiskDetails({ cell, onClose }: RiskDetailsProps) {
     <div className="space-y-4 px-4 py-3">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <div className="text-xs font-medium text-slate-500">Клетка 500 × 500 м</div>
+          <div className="text-xs font-medium text-slate-500">
+            Клетка 500 × 500 м{cell.district ? ` · район ${cell.district}` : ""}
+          </div>
           <h2 className="mt-1 text-base font-semibold text-slate-900">
             Риск от авария: по-висок от {Math.round(cell.percentile)} % от клетките
           </h2>

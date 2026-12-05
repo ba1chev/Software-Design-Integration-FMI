@@ -87,6 +87,7 @@ export default function PlanPanel(props: PlanPanelProps) {
                         <span className="text-slate-400"> · риск P{Math.round(piece.percentile)}</span>
                       </span>
                       <span className="block truncate text-xs text-slate-500">
+                        {piece.district ? `${piece.district} · ` : ""}
                         {factor ? FEATURE_LABELS[factor.feature]?.label ?? factor.feature : "—"}
                         {piece.built_year ? ` · сгради от ${Math.round(piece.built_year)} г.` : ""}
                       </span>

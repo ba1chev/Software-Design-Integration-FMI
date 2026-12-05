@@ -32,8 +32,8 @@ every step upserts, so nothing is duplicated.
 
 | Service | URL | What it serves |
 |---|---|---|
-| Web UI | http://localhost:5173 | Live map: outages, districts, network, KPI panel; scenarios and recommendations |
-| Twin API | http://localhost:8000/docs | `/api/summary`, `/api/outages`, `/api/districts`, `/api/network`, `/api/risk`, `/api/models`, `/api/recommendations`, `POST /api/scenarios` |
+| Web UI | http://localhost:5173 | Live map: outages, districts, network, KPI panel; scenarios and recommendations; AI assistant |
+| Twin API | http://localhost:8000/docs | `/api/summary`, `/api/outages`, `/api/districts`, `/api/network`, `/api/risk`, `/api/models`, `/api/recommendations`, `POST /api/scenarios`, `POST /api/assistant` |
 | OGC API – Features | http://localhost:5050 | Collections `outages`, `network`, `districts`, `addresses` (pygeoapi) |
 
 The state of an outage comes from the `outage_status` view: `restored` when the last
@@ -97,6 +97,26 @@ the replaced pipe count as avoided).
 | 5 km | 4.1 % | 2.0 % | 0.0 % |
 | 10 km | 10.8 % | 5.8 % | 0.0 % |
 | 20 km | 16.1 % | 14.6 % | 1.3 % |
+
+## AI assistant (proof of concept)
+
+A chat on a local Ollama model (`qwen3:14b`, set by `ASSISTANT_MODEL`), so no data
+leaves the machine and there are no API costs. It uses the plain Ollama client with
+tool calling, without an agent framework. Every tool is a call to the public Twin API
+(summary, outages, districts, risk, recommendations, scenarios, model quality), so
+the assistant never reads the database and sees exactly what the map shows.
+
+- The answer lists the calls it rests on; the assistant only reads and simulates,
+  it changes nothing.
+- Sums and shares are computed in the tools, because a small model adds numbers
+  badly; the prompt makes it quote them and not guess causes beyond the factors the
+  risk model returns.
+- An answer takes 10–45 s on a laptop (Apple Silicon, thinking off), which is
+  acceptable for a proof of concept but not for production.
+
+```bash
+ollama pull qwen3:14b                       # once; ollama serve must be running
+```
 
 ## Data flow
 

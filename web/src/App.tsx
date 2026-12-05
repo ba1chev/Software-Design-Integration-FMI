@@ -1,11 +1,12 @@
 import { useMemo, useState } from "react";
 
 import { api } from "./api/client";
-import type { PlanPieces, PlanRecommendation, Selection } from "./api/types";
+import type { ChatTurn, PlanPieces, PlanRecommendation, Selection } from "./api/types";
 import { usePolling } from "./hooks/usePolling";
 import { useQuery } from "./hooks/useQuery";
 import type { LayerGroup } from "./map/mapLayers";
 import TwinMap from "./map/TwinMap";
+import AssistantPanel from "./panel/AssistantPanel";
 import LayerToggles from "./panel/LayerToggles";
 import Legend from "./panel/Legend";
 import OutageDetails from "./panel/OutageDetails";
@@ -20,10 +21,11 @@ const LIVE_MS = 60_000;
 const SLOW_MS = 5 * 60_000;
 const STATIC_MS = 60 * 60_000;
 
-type Tab = "monitor" | "plan";
+type Tab = "monitor" | "plan" | "assistant";
 const TABS: { id: Tab; label: string }[] = [
   { id: "monitor", label: "Наблюдение" },
-  { id: "plan", label: "Сценарии и препоръки" }
+  { id: "plan", label: "Сценарии" },
+  { id: "assistant", label: "AI асистент" }
 ];
 
 export default function App() {
@@ -41,6 +43,9 @@ export default function App() {
   const recommendation = useQuery(() => api.recommendations(budgetKm), String(budgetKm));
   const plan = useMemo(() => planPieces(recommendation.data), [recommendation.data]);
 
+  // Kept here, so the conversation survives a
+  // switch to another tab and back.
+  const [turns, setTurns] = useState<ChatTurn[]>([]);
   const [selection, setSelection] = useState<Selection>(null);
   const [visible, setVisible] = useState<Record<LayerGroup, boolean>>({
     outages: true,
@@ -114,52 +119,58 @@ export default function App() {
           )}
         </header>
 
-        <div className="min-h-0 flex-1 overflow-y-auto">
-          {outage ? (
-            <OutageDetails outage={outage.properties} onClose={() => setSelection(null)} />
-          ) : cell ? (
-            <RiskDetails cell={cell.properties} onClose={() => setSelection(null)} />
-          ) : tab === "plan" ? (
-            <PlanPanel
-              budgetKm={budgetKm}
-              onBudget={setBudgetKm}
-              recommendation={recommendation.data}
-              loading={recommendation.loading}
-              models={models.data}
-              selectedId={selection?.kind === "piece" ? selection.id : null}
-              onSelect={(id) => setSelection({ kind: "piece", id })}
-            />
-          ) : (
-            <>
-              <section className="space-y-3 px-4 py-3">
-                {summary.data ? <SummaryCards summary={summary.data} models={models.data} /> : <Skeleton />}
-                <LayerToggles
-                  visible={visible}
-                  onToggle={(group) => setVisible((value) => ({ ...value, [group]: !value[group] }))}
-                />
-              </section>
-              <section className="border-t border-slate-100">
-                <div className="flex items-baseline justify-between px-4 pt-3 pb-1">
-                  <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                    Прекъсвания
-                  </h2>
-                  <span className="text-xs text-slate-400">жители на ТЕЦ</span>
-                </div>
-                {outages.data && (
-                  <OutageList
-                    outages={outages.data}
-                    selectedId={selection?.kind === "outage" ? selection.id : null}
-                    onSelect={selectOutage}
+        {tab === "assistant" && !outage && !cell ? (
+          <AssistantPanel turns={turns} onTurns={setTurns} />
+        ) : (
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            {outage ? (
+              <OutageDetails outage={outage.properties} onClose={() => setSelection(null)} />
+            ) : cell ? (
+              <RiskDetails cell={cell.properties} onClose={() => setSelection(null)} />
+            ) : tab === "plan" ? (
+              <PlanPanel
+                budgetKm={budgetKm}
+                onBudget={setBudgetKm}
+                recommendation={recommendation.data}
+                loading={recommendation.loading}
+                models={models.data}
+                selectedId={selection?.kind === "piece" ? selection.id : null}
+                onSelect={(id) => setSelection({ kind: "piece", id })}
+              />
+            ) : (
+              <>
+                <section className="space-y-3 px-4 py-3">
+                  {summary.data ? <SummaryCards summary={summary.data} models={models.data} /> : <Skeleton />}
+                  <LayerToggles
+                    visible={visible}
+                    onToggle={(group) => setVisible((value) => ({ ...value, [group]: !value[group] }))}
                   />
-                )}
-              </section>
-            </>
-          )}
-        </div>
+                </section>
+                <section className="border-t border-slate-100">
+                  <div className="flex items-baseline justify-between px-4 pt-3 pb-1">
+                    <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                      Прекъсвания
+                    </h2>
+                    <span className="text-xs text-slate-400">жители на ТЕЦ</span>
+                  </div>
+                  {outages.data && (
+                    <OutageList
+                      outages={outages.data}
+                      selectedId={selection?.kind === "outage" ? selection.id : null}
+                      onSelect={selectOutage}
+                    />
+                  )}
+                </section>
+              </>
+            )}
+          </div>
+        )}
 
-        <footer className="border-t border-slate-100 px-4 py-2 text-[11px] text-slate-400">
-          Данни: toplo.bg (+ Wayback Machine) · Sofiaplan · Open-Meteo · НСИ 2011
-        </footer>
+        {tab !== "assistant" && (
+          <footer className="border-t border-slate-100 px-4 py-2 text-[11px] text-slate-400">
+            Данни: toplo.bg (+ Wayback Machine) · Sofiaplan · Open-Meteo · НСИ 2011
+          </footer>
+        )}
       </aside>
 
       <div className="pointer-events-none absolute top-24 right-3">

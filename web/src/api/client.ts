@@ -1,4 +1,6 @@
 import type {
+  AssistantAnswer,
+  AssistantMessage,
   Districts,
   ModelRun,
   Network,
@@ -39,5 +41,6 @@ export const api = {
   models: () => get<ModelRun[]>("/api/models"),
   recommendations: (budgetKm: number) =>
     get<PlanRecommendation>(`/api/recommendations?budget_km=${budgetKm}`),
-  simulate: (scenario: PlanScenario) => post<PlanSimulation>("/api/scenarios", scenario)
+  simulate: (scenario: PlanScenario) => post<PlanSimulation>("/api/scenarios", scenario),
+  ask: (messages: AssistantMessage[]) => post<AssistantAnswer>("/api/assistant", { messages })
 };

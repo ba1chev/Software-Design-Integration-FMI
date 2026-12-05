@@ -48,6 +48,7 @@ export interface RiskFactor {
 
 export interface RiskProperties {
   id: string;
+  district: string | null;
   percentile: number;
   top: boolean;
   scored_at: string;
@@ -98,6 +99,7 @@ export interface PlanPiece {
   id: string;
   segment_id: string;
   cell_id: string;
+  district: string | null;
   kind: "hot_water" | "steam";
   length_m: number;
   // Resident-hours avoided per year (K1).
@@ -162,3 +164,29 @@ export interface PlanPieceProperties {
 }
 
 export type PlanPieces = FeatureCollection<MultiLineString, PlanPieceProperties>;
+
+export interface AssistantMessage {
+  role: "user" | "assistant";
+  content: string;
+}
+
+export interface AssistantCall {
+  tool: string;
+  arguments: Record<string, unknown>;
+  error: string | null;
+}
+
+export interface AssistantAnswer {
+  answer: string;
+  calls: AssistantCall[];
+  model: string;
+  seconds: number;
+}
+
+// One turn on the screen: the text plus, for the
+// assistant, the calls behind it or the error.
+export interface ChatTurn extends AssistantMessage {
+  calls?: AssistantCall[];
+  seconds?: number;
+  error?: boolean;
+}
