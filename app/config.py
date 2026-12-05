@@ -23,9 +23,11 @@ class Settings(BaseSettings):
     assistant_provider: Literal["ollama", "bedrock"] = "ollama"
     ollama_url: str = "http://localhost:11434"
     ollama_model: str = "qwen3:14b"
-    bedrock_model: str = "anthropic.claude-sonnet-5-5"
-    # Retried when the main model declines a request.
-    bedrock_fallback_model: str = "anthropic.claude-sonnet-5"
+    # EU inference profiles keep the requests in EU
+    # regions; Bedrock needs a profile, not a bare id.
+    bedrock_model: str = "eu.anthropic.claude-sonnet-5-5"
+    # Asked again when the main model declines.
+    bedrock_fallback_model: str = "eu.anthropic.claude-sonnet-5"
     # Unset means the AWS defaults (environment and
     # ~/.aws), as with the AWS CLI.
     aws_region: str | None = None

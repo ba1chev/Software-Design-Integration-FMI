@@ -1,6 +1,6 @@
 import httpx
 from ollama import Client
-from anthropic import AnthropicBedrockMantle, BetaRefusalFallbackMiddleware
+from botocore.config import Config
 
 from app.config import get_settings
 from app.assistant.assistant_config import TIMEOUT
@@ -15,15 +15,13 @@ def build_assistant(api: httpx.Client) -> AssistantBase:
     settings = get_settings()
     tools = AssistantTools(api)
     if settings.assistant_provider == "bedrock":
-        client = AnthropicBedrockMantle(
-            aws_region=settings.aws_region or None,
-            aws_profile=settings.aws_profile or None,
-            timeout=TIMEOUT,
-            middleware=[BetaRefusalFallbackMiddleware(
-                [{"model": settings.bedrock_fallback_model}]
-            )]
+        # Credentials and region as in the AWS CLI,
+        # unless a profile or region is set here.
+        config = Config(read_timeout=TIMEOUT, retries={"mode": "standard"})
+        return AssistantBedrock(
+            tools, settings.bedrock_model, settings.bedrock_fallback_model,
+            settings.aws_profile or None, settings.aws_region or None, config
         )
-        return AssistantBedrock(client, tools, settings.bedrock_model)
 
     client = Client(host=settings.ollama_url, timeout=TIMEOUT)
     return AssistantOllama(client, tools, settings.ollama_model)

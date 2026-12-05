@@ -25,6 +25,17 @@ class AssistantBase(ABC):
     def answer(self, input: AssistantInput) -> AssistantOutput:
         raise NotImplementedError("Must be implemented")
 
+    def problem(self) -> str | None:
+        # Why the assistant cannot answer, found
+        # without calling the model; None if ready.
+        return None
+
+    def describe(self) -> dict[str, str | None]:
+        return {
+            "provider": self._provider, "model": self._model,
+            "problem": self.problem()
+        }
+
     def _run(self, name: str, arguments: dict[str, Any]) -> tuple[Any, str | None]:
         # A failed call goes back to the model as an
         # error it can explain, not as a crash.

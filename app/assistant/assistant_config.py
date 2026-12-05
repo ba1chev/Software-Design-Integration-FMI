@@ -16,10 +16,14 @@ TIMEOUT = 180
 OPTIONS = {"temperature": 0.2}
 
 # Claude on Bedrock: low effort suits a chat whose
-# figures come from the tools, and the room for
-# thinking and the reply stays under SDK timeouts.
+# figures come from the tools; the room for thinking
+# and the reply keeps one call well under a minute.
 CLAUDE_EFFORT = "low"
 CLAUDE_MAX_TOKENS = 16000
+
+# Stop reasons of the Converse API that mean the
+# request was declined rather than answered.
+DECLINED = ("content_filtered", "guardrail_intervened")
 
 # Added to the tool results of the last allowed
 # round, so the model answers instead of asking for
@@ -190,13 +194,15 @@ TOOLS = [
     }
 ]
 
-# The same tools in the shape of the Claude
-# Messages API, which names the schema input_schema.
-CLAUDE_TOOLS = [
+# The same tools in the shape of the Bedrock
+# Converse API, which wraps every schema.
+CONVERSE_TOOLS = [
     {
-        "name": tool["function"]["name"],
-        "description": tool["function"]["description"],
-        "input_schema": tool["function"]["parameters"]
+        "toolSpec": {
+            "name": tool["function"]["name"],
+            "description": tool["function"]["description"],
+            "inputSchema": {"json": tool["function"]["parameters"]}
+        }
     }
     for tool in TOOLS
 ]

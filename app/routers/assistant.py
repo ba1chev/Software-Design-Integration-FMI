@@ -1,30 +1,27 @@
 import httpx
-import anthropic
 from ollama import ResponseError
 from fastapi import APIRouter, HTTPException
+from botocore.exceptions import BotoCoreError, ClientError
 
-from app.config import get_settings
 from app.assistant import AssistantInput, AssistantOutput
 from app.assistant.assistant_builders import build_api_client, build_assistant
 
 router = APIRouter()
 
-# Errors that mean the model cannot be reached or
-# used, as opposed to a bug in the twin.
-UNAVAILABLE = (
-    httpx.ConnectError, ResponseError, anthropic.APIConnectionError,
-    anthropic.AuthenticationError, anthropic.PermissionDeniedError,
-    anthropic.NotFoundError
-)
+# AWS errors that mean no access to the model, as
+# opposed to a bug in the twin.
+ACCESS_ERRORS = {
+    "AccessDeniedException", "UnrecognizedClientException", "ExpiredTokenException",
+    "ResourceNotFoundException"
+}
 
 
 @router.get("/assistant")
-def assistant_info() -> dict[str, str]:
-    """Provider and model of the AI assistant, chosen at startup."""
-    settings = get_settings()
-    if settings.assistant_provider == "bedrock":
-        return {"provider": "bedrock", "model": settings.bedrock_model}
-    return {"provider": "ollama", "model": settings.ollama_model}
+def assistant_info() -> dict[str, str | None]:
+    """Provider and model of the AI assistant, chosen at startup, and the reason it
+    cannot answer (such as missing AWS credentials) when there is one."""
+    with build_api_client() as api:
+        return build_assistant(api).describe()
 
 
 @router.post("/assistant")
@@ -36,5 +33,9 @@ def assistant(input: AssistantInput) -> AssistantOutput:
     try:
         with build_api_client() as api:
             return build_assistant(api).answer(input)
-    except UNAVAILABLE as e:
+    except (httpx.ConnectError, ResponseError, BotoCoreError) as e:
         raise HTTPException(503, f"the assistant model is not available: {e}") from e
+    except ClientError as e:
+        if e.response["Error"]["Code"] not in ACCESS_ERRORS:
+            raise
+        raise HTTPException(503, f"no access to the model on Bedrock: {e}") from e

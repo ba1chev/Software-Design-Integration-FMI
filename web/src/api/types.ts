@@ -179,6 +179,8 @@ export interface AssistantCall {
 export interface AssistantInfo {
   provider: "ollama" | "bedrock";
   model: string;
+  // Why the assistant cannot answer, e.g. no AWS credentials.
+  problem?: string | null;
 }
 
 export interface AssistantAnswer extends AssistantInfo {

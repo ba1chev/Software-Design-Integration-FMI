@@ -106,7 +106,7 @@ A chat with tool calling in one of two modes, chosen at startup by
 | Mode | Model | Client | When |
 |---|---|---|---|
 | `ollama` (default) | `qwen3:14b`, local | plain Ollama client | no data leaves the machine, no costs |
-| `bedrock` | Claude Sonnet 5.5 (`anthropic.claude-sonnet-5-5`) | Anthropic SDK, `AnthropicBedrockMantle` | faster and more reliable answers; AWS credentials and Bedrock access needed |
+| `bedrock` | Claude Sonnet 5.5 (`eu.anthropic.claude-sonnet-5-5`) | boto3, Bedrock Converse API | faster and more reliable answers; AWS credentials and Bedrock access needed |
 
 Both run the same tools, each a call to the public Twin API (summary, outages,
 districts, risk, recommendations, scenarios, model quality), so the assistant never
@@ -117,14 +117,19 @@ reads the database and sees exactly what the map shows.
 - Sums and shares are computed in the tools, because a small model adds numbers
   badly; the prompt makes it quote them and not guess causes beyond the factors the
   risk model returns.
-- On Bedrock, a declined request is retried on Claude Sonnet 5
-  (`BEDROCK_FALLBACK_MODEL`) by the SDK's refusal fallback middleware; the region
-  and credentials come from `AWS_REGION`/`AWS_PROFILE` or the AWS defaults.
+- On Bedrock the credentials and region come from the same chain as the AWS CLI
+  (`aws configure`, `aws sso login`, environment variables), or from
+  `AWS_PROFILE`/`AWS_REGION`. Without them the chat says so and the rest of the
+  twin works as usual.
+- The model id is the EU inference profile, which keeps the requests in EU
+  regions. A declined question (`content_filtered`, `guardrail_intervened`) is asked
+  again from the start on Claude Sonnet 5 (`BEDROCK_FALLBACK_MODEL`).
 - With Ollama an answer takes 10–45 s on a laptop (Apple Silicon, thinking off).
 
 ```bash
 ollama pull qwen3:14b                        # ollama mode; ollama serve must run
-ASSISTANT_PROVIDER=bedrock .venv/bin/python -m app.main   # Bedrock mode
+aws configure                                # Bedrock mode, once
+ASSISTANT_PROVIDER=bedrock .venv/bin/python -m app.main
 ```
 
 ## Data flow

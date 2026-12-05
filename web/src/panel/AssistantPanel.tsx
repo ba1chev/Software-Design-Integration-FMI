@@ -72,7 +72,7 @@ export default function AssistantPanel({ turns, onTurns }: AssistantPanelProps) 
             role: "assistant",
             content:
               info?.provider === "bedrock"
-                ? "Асистентът не е достъпен. Проверете достъпа до Amazon Bedrock (AWS профил, регион, модел)."
+                ? "Асистентът не е достъпен. Проверете достъпа до Amazon Bedrock (aws configure, регион, достъп до модела)."
                 : "Асистентът не е достъпен. Проверете дали Ollama работи локално.",
             error: true
           }
@@ -169,6 +169,7 @@ export default function AssistantPanel({ turns, onTurns }: AssistantPanelProps) 
             Питай
           </button>
         </div>
+        {info?.problem && <p className="mt-1.5 text-xs text-amber-700">{info.problem}</p>}
         <p className="mt-1.5 text-[10px] text-slate-400">
           {modelLabel(info)} · данните идват от Twin API · решенията остават у вас
         </p>
@@ -256,6 +257,6 @@ function modelLabel(info: AssistantInfo | null): string {
     return "AI асистент";
   }
   return info.provider === "bedrock"
-    ? `Claude (${info.model.replace(/^anthropic\./, "")}) в Amazon Bedrock`
+    ? `Claude (${info.model.replace(/^(\w+\.)?anthropic\./, "")}) в Amazon Bedrock`
     : `Локален модел ${info.model} (Ollama)`;
 }
