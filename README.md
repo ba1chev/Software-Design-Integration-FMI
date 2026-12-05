@@ -12,13 +12,15 @@ The whole twin runs in Docker Desktop, set up by Terraform
 ```bash
 cd deploy/terraform/environments/local/docker
 terraform init && terraform apply          # PostGIS, OGC API, Twin API and the web UI
+terraform apply -var assistant_provider=bedrock            # or: the assistant on Claude in Bedrock
 docker exec heating-twin-app python -m app.harmonise_job   # load all sources into PostGIS
 docker exec heating-twin-app python -m app.model_job       # train the risk model, score the cells
 docker exec heating-twin-app python -m app.plan_job        # cut the network into pieces, K1 backtest
 ```
 
-The map is then on http://127.0.0.1:8080. `terraform apply -var
-assistant_provider=bedrock` runs the assistant on Claude with the host's `~/.aws`.
+The map is then on http://127.0.0.1:8080. The assistant runs on Ollama on the host
+by default; with `assistant_provider=bedrock` it runs on Claude in Bedrock with the
+host's `~/.aws` (see [AI assistant](#ai-assistant-proof-of-concept)).
 
 Collecting toplo.bg every 15 minutes (macOS) runs on the host, with the database
 URL from Terraform in `.env`:
@@ -111,8 +113,8 @@ the replaced pipe count as avoided).
 
 ## AI assistant (proof of concept)
 
-A chat with tool calling in one of two modes, chosen at startup by
-`ASSISTANT_PROVIDER`:
+A chat with tool calling in one of two modes, chosen at startup: by the Terraform
+variable `assistant_provider` in Docker, or by `ASSISTANT_PROVIDER` on the host.
 
 | Mode | Model | Client | When |
 |---|---|---|---|
@@ -138,10 +140,20 @@ reads the database and sees exactly what the map shows.
 - With Ollama an answer takes 10–45 s on a laptop (Apple Silicon, thinking off).
 
 ```bash
-ollama pull qwen3:14b                        # ollama mode; ollama serve must run
-aws configure                                # Bedrock mode, once
+# Ollama mode (default); ollama serve must run on the host
+ollama pull qwen3:14b
+terraform apply                                       # in deploy/terraform/environments/local/docker
+
+# Bedrock mode; the API container reads the host's ~/.aws (read-only)
+aws configure                                         # once
+terraform apply -var assistant_provider=bedrock       # optionally -var aws_profile=... -var aws_region=...
+
+# The same on the host, without Docker for the API
 ASSISTANT_PROVIDER=bedrock .venv/bin/python -m app.main
 ```
+
+`terraform apply` without the variable switches back to Ollama; only the API
+container is replaced, the data stays.
 
 ## Data flow
 
