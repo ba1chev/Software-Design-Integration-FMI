@@ -2,6 +2,7 @@ import type { LayerGroup } from "../map/mapLayers";
 
 const LABELS: Record<LayerGroup, string> = {
   outages: "Прекъсвания",
+  risk: "Риск от аварии",
   districts: "Райони",
   network: "Топлопреносна мрежа"
 };

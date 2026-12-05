@@ -3,7 +3,7 @@ import { KIND_COLORS, KIND_LABELS } from "../labels";
 
 const ORDER: OutageKind[] = ["accident", "no_heat_supply_zone", "disrupted_heat_supply_zone", "repairs"];
 
-export default function Legend() {
+export default function Legend({ risk }: { risk: boolean }) {
   return (
     <div className="pointer-events-auto rounded-xl bg-white/95 px-3 py-2 text-xs shadow-md ring-1 ring-slate-200 backdrop-blur">
       {ORDER.map((kind) => (
@@ -20,6 +20,17 @@ export default function Legend() {
         <span className="h-0.5 w-3 bg-cyan-700" />
         Топлопровод
       </div>
+      {risk && (
+        <div className="mt-1 border-t border-slate-100 pt-1.5">
+          <div className="mb-1">Риск от авария (перцентил)</div>
+          <div className="h-2 w-36 rounded-full bg-gradient-to-r from-yellow-100 via-orange-400 to-red-900" />
+          <div className="flex w-36 justify-between text-[10px] text-slate-500">
+            <span>50</span>
+            <span>80</span>
+            <span>100</span>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

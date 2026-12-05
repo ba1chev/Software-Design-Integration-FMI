@@ -1,4 +1,4 @@
-import type { Districts, Network, Outages, Summary } from "./types";
+import type { Districts, ModelRun, Network, Outages, Risk, Summary } from "./types";
 
 async function get<T>(path: string): Promise<T> {
   const response = await fetch(path);
@@ -12,5 +12,7 @@ export const api = {
   summary: () => get<Summary>("/api/summary"),
   outages: () => get<Outages>("/api/outages"),
   districts: () => get<Districts>("/api/districts"),
-  network: () => get<Network>("/api/network")
+  network: () => get<Network>("/api/network"),
+  risk: () => get<Risk>("/api/risk"),
+  models: () => get<ModelRun[]>("/api/models")
 };

@@ -30,6 +30,7 @@ const zoneKinds = ["no_heat_supply_zone", "disrupted_heat_supply_zone"];
 
 export const LAYER_GROUPS = {
   districts: ["districts-fill", "districts-line", "districts-label"],
+  risk: ["risk-fill", "risk-top"],
   network: ["network-line", "network-planned"],
   outages: ["zones-fill", "zones-line", "outages-fill", "outages-line", "outages-overdue"]
 } as const;
@@ -55,6 +56,35 @@ export const LAYERS: LayerSpecification[] = [
     type: "line",
     source: "districts",
     paint: { "line-color": "#94a3b8", "line-width": 1, "line-dasharray": [3, 2] }
+  },
+  {
+    id: "risk-fill",
+    type: "fill",
+    source: "risk",
+    paint: {
+      "fill-color": [
+        "interpolate", ["linear"], ["get", "percentile"],
+        50, "#fef9c3",
+        80, "#fb923c",
+        95, "#dc2626",
+        100, "#7f1d1d"
+      ],
+      "fill-opacity": ["interpolate", ["linear"], ["get", "percentile"], 0, 0, 50, 0.08, 80, 0.4, 100, 0.6]
+    }
+  },
+  {
+    id: "risk-top",
+    type: "line",
+    source: "risk",
+    filter: ["==", ["get", "top"], true],
+    paint: { "line-color": "#b91c1c", "line-width": 0.6, "line-opacity": 0.5 }
+  },
+  {
+    id: "risk-selected",
+    type: "line",
+    source: "risk",
+    filter: ["==", ["get", "id"], ""],
+    paint: { "line-color": "#0f172a", "line-width": 3 }
   },
   {
     id: "network-line",
@@ -150,3 +180,6 @@ export const LAYERS: LayerSpecification[] = [
 // Layers that react to a click on an outage,
 // the small accidents before the large zones.
 export const CLICKABLE_LAYERS = ["outages-fill", "zones-fill"];
+
+// A click that hits no outage selects a cell.
+export const RISK_LAYER = "risk-fill";

@@ -1,4 +1,4 @@
-import type { FeatureCollection, MultiLineString, MultiPolygon } from "geojson";
+import type { FeatureCollection, MultiLineString, MultiPolygon, Polygon } from "geojson";
 
 export type OutageKind =
   | "accident"
@@ -40,7 +40,36 @@ export interface NetworkProperties {
   length_m: number;
 }
 
+export interface RiskFactor {
+  feature: string;
+  value: number | null;
+  contribution: number;
+}
+
+export interface RiskProperties {
+  id: string;
+  percentile: number;
+  top: boolean;
+  scored_at: string;
+  factors: RiskFactor[];
+  features: Record<string, number | null>;
+}
+
+export interface ModelRun {
+  model: string;
+  trained_at: string;
+  metrics: {
+    k3?: Record<string, number>;
+    test_accidents?: number;
+    cutoff?: string;
+    [key: string]: unknown;
+  };
+}
+
+export type Selection = { kind: "outage" | "cell"; id: string } | null;
+
 export type Outages = FeatureCollection<MultiPolygon, OutageProperties>;
+export type Risk = FeatureCollection<Polygon, RiskProperties>;
 export type Districts = FeatureCollection<MultiPolygon, DistrictProperties>;
 export type Network = FeatureCollection<MultiLineString, NetworkProperties>;
 

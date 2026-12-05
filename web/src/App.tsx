@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { api } from "./api/client";
+import type { Selection } from "./api/types";
 import { usePolling } from "./hooks/usePolling";
 import type { LayerGroup } from "./map/mapLayers";
 import TwinMap from "./map/TwinMap";
@@ -8,6 +9,7 @@ import LayerToggles from "./panel/LayerToggles";
 import Legend from "./panel/Legend";
 import OutageDetails from "./panel/OutageDetails";
 import OutageList from "./panel/OutageList";
+import RiskDetails from "./panel/RiskDetails";
 import SummaryCards from "./panel/SummaryCards";
 
 // The collector reads toplo.bg every 15 minutes,
@@ -21,15 +23,28 @@ export default function App() {
   const outages = usePolling(api.outages, LIVE_MS);
   const districts = usePolling(api.districts, SLOW_MS);
   const network = usePolling(api.network, STATIC_MS);
+  // The models are retrained by a job, so the
+  // risk layer changes rarely.
+  const risk = usePolling(api.risk, SLOW_MS);
+  const models = usePolling(api.models, SLOW_MS);
 
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selection, setSelection] = useState<Selection>(null);
   const [visible, setVisible] = useState<Record<LayerGroup, boolean>>({
     outages: true,
+    risk: false,
     districts: true,
     network: true
   });
 
-  const selected = outages.data?.features.find((feature) => feature.properties.id === selectedId);
+  const outage =
+    selection?.kind === "outage"
+      ? outages.data?.features.find((feature) => feature.properties.id === selection.id)
+      : undefined;
+  const cell =
+    selection?.kind === "cell"
+      ? risk.data?.features.find((feature) => feature.properties.id === selection.id)
+      : undefined;
+  const selectOutage = (id: string) => setSelection({ kind: "outage", id });
   const error = summary.error ?? outages.error;
 
   return (
@@ -38,9 +53,10 @@ export default function App() {
         outages={outages.data}
         districts={districts.data}
         network={network.data}
+        risk={risk.data}
         visible={visible}
-        selectedId={selectedId}
-        onSelect={setSelectedId}
+        selection={selection}
+        onSelect={setSelection}
       />
 
       <aside className="absolute inset-y-3 left-3 flex w-[400px] flex-col overflow-hidden rounded-2xl bg-white/95 shadow-xl ring-1 ring-slate-200 backdrop-blur">
@@ -59,12 +75,14 @@ export default function App() {
         </header>
 
         <div className="min-h-0 flex-1 overflow-y-auto">
-          {selected ? (
-            <OutageDetails outage={selected.properties} onClose={() => setSelectedId(null)} />
+          {outage ? (
+            <OutageDetails outage={outage.properties} onClose={() => setSelection(null)} />
+          ) : cell ? (
+            <RiskDetails cell={cell.properties} onClose={() => setSelection(null)} />
           ) : (
             <>
               <section className="space-y-3 px-4 py-3">
-                {summary.data ? <SummaryCards summary={summary.data} /> : <Skeleton />}
+                {summary.data ? <SummaryCards summary={summary.data} models={models.data} /> : <Skeleton />}
                 <LayerToggles
                   visible={visible}
                   onToggle={(group) => setVisible((value) => ({ ...value, [group]: !value[group] }))}
@@ -78,7 +96,11 @@ export default function App() {
                   <span className="text-xs text-slate-400">жители на ТЕЦ</span>
                 </div>
                 {outages.data && (
-                  <OutageList outages={outages.data} selectedId={selectedId} onSelect={setSelectedId} />
+                  <OutageList
+                    outages={outages.data}
+                    selectedId={selection?.kind === "outage" ? selection.id : null}
+                    onSelect={selectOutage}
+                  />
                 )}
               </section>
             </>
@@ -86,12 +108,12 @@ export default function App() {
         </div>
 
         <footer className="border-t border-slate-100 px-4 py-2 text-[11px] text-slate-400">
-          Данни: toplo.bg · Sofiaplan · Open-Meteo · НСИ 2011
+          Данни: toplo.bg (+ Wayback Machine) · Sofiaplan · Open-Meteo · НСИ 2011
         </footer>
       </aside>
 
       <div className="pointer-events-none absolute top-24 right-3">
-        <Legend />
+        <Legend risk={visible.risk} />
       </div>
     </div>
   );

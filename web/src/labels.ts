@@ -28,3 +28,20 @@ export const STATE_STYLES: Record<OutageState, string> = {
   overdue: "bg-violet-100 text-violet-800",
   restored: "bg-emerald-100 text-emerald-800"
 };
+
+// Features of a risk cell in plain language,
+// with the unit shown after the value.
+export const FEATURE_LABELS: Record<string, { label: string; unit?: string }> = {
+  accidents_decayed: { label: "Скорошни аварии в клетката" },
+  neighbour_accidents_decayed: { label: "Скорошни аварии в съседните клетки" },
+  repairs_decayed: { label: "Скорошни ремонти" },
+  days_since_accident: { label: "Дни от последната авария", unit: "дни" },
+  heated_dwellings: { label: "Жилища на ТЕЦ" },
+  residents: { label: "Жители" },
+  buildings: { label: "Сгради" },
+  built_year: { label: "Средна година на строеж" },
+  heated_before_1970: { label: "Дял жилища отпреди 1970" },
+  hot_water_m: { label: "Топлопроводи в клетката", unit: "м" },
+  steam_m: { label: "Паропроводи в клетката", unit: "м" },
+  trunk_distance_m: { label: "До най-близкия топлопровод", unit: "м" }
+};
