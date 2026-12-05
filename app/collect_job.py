@@ -1,8 +1,11 @@
 import sys
 
 from app.paths import TOPLO_RAW_DIR
+from db.db_builders import build_database
 from app.collect.collect_toplo import CollectToploInput
+from app.harmonise.harmonise_outages import HarmoniseOutagesInput
 from app.collect.collect_toplo.collect_toplo_config import TOPLO_URL
+from app.harmonise.harmonise_builders import build_outages_harmonise
 from app.collect.collect_builders import build_http_client, build_toplo_collect
 
 
@@ -17,7 +20,24 @@ def main() -> int:
 
     state = f"changed -> {output.snapshot.name}" if output.changed else "unchanged"
     print(f"{output.polled_at.isoformat()} {output.records} records, {state}")
+    _harmonise_outages()
     return 0
+
+
+def _harmonise_outages() -> None:
+    # Every poll moves the last sighting forward,
+    # so the outages are loaded even when nothing
+    # changed. A stopped database only delays
+    # them: the raw data is already saved.
+    try:
+        with build_database().create_session() as session:
+            harmonise = build_outages_harmonise(session)
+            output = harmonise.harmonise(HarmoniseOutagesInput(raw_dir=TOPLO_RAW_DIR))
+    except Exception as e:
+        print(f"outages not loaded: {e}", file=sys.stderr)
+        return
+
+    print(f"outages: {output.rows} rows")
 
 
 # Run by launchd every 15 minutes, see
