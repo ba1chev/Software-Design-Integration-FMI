@@ -9,15 +9,36 @@ team 22. The homeworks are in [`docs/`](docs/), the prototype in `app/` and
 ```bash
 python -m venv .venv && .venv/bin/pip install -r requirements.txt
 cp .env.example .env
-docker compose up -d                       # PostGIS on localhost:5433
+docker compose up -d                       # PostGIS :5433 and OGC API :5050
 .venv/bin/python -m app.harmonise_job      # load all sources into PostGIS
-.venv/bin/python -m app.collect_job        # one poll of toplo.bg
-scripts/launchd/install.sh                 # poll toplo.bg every 15 min (macOS)
+.venv/bin/python -m app.main               # Twin API on :8000 (docs at /docs)
+cd web && npm install && npm run dev       # map on http://localhost:5173
 ```
 
-`harmonise_job` downloads the static Sofiaplan datasets once (`--refresh` downloads
-them again), fetches the weather and rebuilds the outages from all toplo.bg polls. It
-can be run any time; every step upserts, so nothing is duplicated.
+Collecting toplo.bg every 15 minutes (macOS):
+
+```bash
+scripts/launchd/install.sh                 # runs app.collect_job every 15 min
+```
+
+Every poll also loads the outages into PostGIS when the database is up, so the
+twin stays within 15 minutes of the site (K5). `harmonise_job` downloads the static
+Sofiaplan datasets once (`--refresh` downloads them again) and can be run any time;
+every step upserts, so nothing is duplicated.
+
+## Services
+
+| Service | URL | What it serves |
+|---|---|---|
+| Web UI | http://localhost:5173 | Live map: outages, districts, network, KPI panel |
+| Twin API | http://localhost:8000/docs | `/api/summary`, `/api/outages`, `/api/districts`, `/api/network` |
+| OGC API – Features | http://localhost:5050 | Collections `outages`, `network`, `districts`, `addresses` (pygeoapi) |
+
+The state of an outage comes from the `outage_status` view: `restored` when the last
+poll no longer contains it, `published` before its start, `overdue` after the
+announced restoration time, otherwise `active`. Residents on district heating are
+estimated per building from the share of its dwellings heated by district heating
+(census 2011).
 
 ## Data flow
 
