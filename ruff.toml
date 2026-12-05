@@ -1,0 +1,14 @@
+# Ruff configuration, the same rule set as in awsatlas: only `ruff check` runs,
+# because the project follows its own code style instead of `ruff format`.
+
+target-version = "py311"
+
+[lint]
+ignore = [
+    # Broad `except Exception` is deliberate: collectors log the
+    # error of a failed poll and wait for the next one.
+    "BLE001",
+    # Import order is part of the project's own code style (multi-line imports
+    # go at the bottom of the import block), so it is not enforced alphabetically.
+    "I001"
+]
