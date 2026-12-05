@@ -4,14 +4,14 @@ from sqlalchemy import Engine, text
 from sqlalchemy.orm import Session, sessionmaker
 
 from db.db_base import Base
-from db.db_config import POSTGIS_SETUP
+from db.db_config import POSTGIS_SETUP, VIEWS_SETUP
 import db.db_models  # noqa: F401 - registers the models in Base.metadata
 
 
 class Database:
     """Access point to the PostGIS database of the twin built around one SQLAlchemy
-    engine. It enables the PostGIS extension and creates the missing tables on startup,
-    and hands out sessions without autoflush, either directly or as a FastAPI
+    engine. It enables PostGIS, creates the missing tables and recreates the views on
+    startup, and hands out sessions without autoflush, either directly or as a FastAPI
     dependency that closes the session after the request."""
 
     def __init__(self, engine: Engine) -> None:
@@ -28,6 +28,11 @@ class Database:
         # Creates only the missing tables,
         # existing ones are left unchanged.
         Base.metadata.create_all(bind=self._engine)
+
+        with self._engine.connect() as connection:
+            for statement in VIEWS_SETUP:
+                connection.execute(text(statement))
+            connection.commit()
 
     def create_session(self) -> Session:
         return self._session_factory()
