@@ -130,6 +130,6 @@ def _run(session, name: str, step: Callable[[], HarmoniseOutput] | None) -> int:
 
 
 # Loads every source into PostGIS; the
-# database must be up (docker compose up -d).
+# database must be up (terraform apply).
 if __name__ == "__main__":
     sys.exit(main())

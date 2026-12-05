@@ -6,22 +6,33 @@ team 22. The homeworks are in [`docs/`](docs/), the prototype in `app/` and
 
 ## Quick start
 
+The whole twin runs in Docker Desktop, set up by Terraform
+([`deploy/terraform`](deploy/terraform/)):
+
+```bash
+cd deploy/terraform/environments/local/docker
+terraform init && terraform apply          # PostGIS, OGC API, Twin API and the web UI
+docker exec heating-twin-app python -m app.harmonise_job   # load all sources into PostGIS
+docker exec heating-twin-app python -m app.model_job       # train the risk model, score the cells
+docker exec heating-twin-app python -m app.plan_job        # cut the network into pieces, K1 backtest
+```
+
+The map is then on http://127.0.0.1:8080. `terraform apply -var
+assistant_provider=bedrock` runs the assistant on Claude with the host's `~/.aws`.
+
+Collecting toplo.bg every 15 minutes (macOS) runs on the host, with the database
+URL from Terraform in `.env`:
+
 ```bash
 python -m venv .venv && .venv/bin/pip install -r requirements.txt
-cp .env.example .env
-docker compose up -d                       # PostGIS :5433 and OGC API :5050
-.venv/bin/python -m app.harmonise_job      # load all sources into PostGIS
-.venv/bin/python -m app.model_job          # train the risk model, score the cells
-.venv/bin/python -m app.plan_job           # cut the network into pieces, K1 backtest
-.venv/bin/python -m app.main               # Twin API on :8000 (docs at /docs)
-cd web && npm install && npm run dev       # map on http://localhost:5173
-```
-
-Collecting toplo.bg every 15 minutes (macOS):
-
-```bash
+cp .env.example .env                       # then DATABASE_URL=$(terraform output -raw database_url)
 scripts/launchd/install.sh                 # runs app.collect_job every 15 min
 ```
+
+For development the API and the web UI also run on the host, against the database
+in Docker: `docker stop heating-twin-app heating-twin-web`, then
+`.venv/bin/python -m app.main` and `cd web && npm install && npm run dev` (map on
+http://localhost:5173).
 
 Every poll also loads the outages into PostGIS when the database is up, so the
 twin stays within 15 minutes of the site (K5). `harmonise_job` downloads the static
@@ -32,7 +43,7 @@ every step upserts, so nothing is duplicated.
 
 | Service | URL | What it serves |
 |---|---|---|
-| Web UI | http://localhost:5173 | Live map: outages, districts, network, KPI panel; scenarios and recommendations; AI assistant |
+| Web UI | http://localhost:8080 | Live map: outages, districts, network, KPI panel; scenarios and recommendations; AI assistant |
 | Twin API | http://localhost:8000/docs | `/api/summary`, `/api/outages`, `/api/districts`, `/api/network`, `/api/risk`, `/api/models`, `/api/recommendations`, `POST /api/scenarios`, `POST /api/assistant` |
 | OGC API – Features | http://localhost:5050 | Collections `outages`, `network`, `districts`, `addresses` (pygeoapi) |
 

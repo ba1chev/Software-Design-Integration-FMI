@@ -1,5 +1,5 @@
 # OGC API - Features of the twin, served by pygeoapi straight from PostGIS.
-# The credentials are the local ones of docker-compose.yml.
+# The database password comes from POSTGRES_PASSWORD, set by Terraform.
 
 server:
   bind:
@@ -72,7 +72,7 @@ resources:
           port: 5432
           dbname: twin
           user: twin
-          password: twin
+          password: ${POSTGRES_PASSWORD}
           search_path: [public]
         id_field: id
         table: outage_status
@@ -96,7 +96,7 @@ resources:
           port: 5432
           dbname: twin
           user: twin
-          password: twin
+          password: ${POSTGRES_PASSWORD}
           search_path: [public]
         id_field: id
         table: network_segments
@@ -120,7 +120,7 @@ resources:
           port: 5432
           dbname: twin
           user: twin
-          password: twin
+          password: ${POSTGRES_PASSWORD}
           search_path: [public]
         id_field: code
         table: districts
@@ -147,7 +147,7 @@ resources:
           port: 5432
           dbname: twin
           user: twin
-          password: twin
+          password: ${POSTGRES_PASSWORD}
           search_path: [public]
         id_field: id
         table: addresses

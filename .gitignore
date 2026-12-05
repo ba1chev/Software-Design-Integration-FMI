@@ -9,3 +9,9 @@ data/
 
 # Local settings, may hold secrets
 .env
+
+# Terraform: providers and the local state, which
+# holds the database password
+.terraform/
+*.tfstate
+*.tfstate.*

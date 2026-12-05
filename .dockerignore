@@ -1,0 +1,12 @@
+# Only the sources go into the images: the data is
+# mounted, the rest is local state or build output.
+.git
+.venv
+**/__pycache__
+.ruff_cache
+.env
+data
+docs
+deploy/terraform
+web/node_modules
+web/dist

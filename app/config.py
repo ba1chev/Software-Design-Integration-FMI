@@ -7,7 +7,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     """Application settings read from environment variables and the .env file, with
     get_settings returning one cached instance. The default database URL points at the
-    PostGIS container of docker-compose.yml, debug mode logs every SQL statement of
+    PostGIS container published on 5433, debug mode logs every SQL statement of
     the engine, and the assistant settings name the local model and the API it calls."""
 
     # Values missing from the environment are
