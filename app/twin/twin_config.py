@@ -141,3 +141,33 @@ SUMMARY_QUERY = f"""
             WHERE hour > now() AND hour <= now() + interval '24 hours'
         ) AS temperature_min_24h_c
 """
+
+# Risk cells with their latest score and factors
+# as a GeoJSON collection, riskiest first.
+RISK_QUERY = """
+    SELECT jsonb_build_object(
+        'type', 'FeatureCollection',
+        'features', COALESCE(jsonb_agg(jsonb_build_object(
+            'type', 'Feature',
+            'id', c.id,
+            'geometry', ST_AsGeoJSON(c.geom, :precision)::jsonb,
+            'properties', jsonb_build_object(
+                'id', c.id,
+                'percentile', r.percentile,
+                'top', r.top,
+                'scored_at', r.scored_at,
+                'factors', r.factors,
+                'features', r.features
+            )
+        ) ORDER BY r.score DESC), '[]'::jsonb)
+    )::text
+    FROM risk_cells c
+    JOIN risk_scores r ON r.cell_id = c.id
+"""
+
+# Latest training run of every model.
+MODELS_QUERY = """
+    SELECT DISTINCT ON (model) model, trained_at, metrics
+    FROM model_runs
+    ORDER BY model, trained_at DESC
+"""

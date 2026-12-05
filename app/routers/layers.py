@@ -36,3 +36,10 @@ def districts(db: Annotated[Session, Depends(database.get_session)]) -> Response
 def network(db: Annotated[Session, Depends(database.get_session)]) -> Response:
     """Pipes of the heating network (2009 master plan) as GeoJSON."""
     return Response(build_twin_layers(db).network(), media_type=GEOJSON)
+
+
+@router.get("/risk", response_class=Response)
+def risk(db: Annotated[Session, Depends(database.get_session)]) -> Response:
+    """Risk cells (500 m) as GeoJSON with their percentile, whether they are in the
+    riskiest 20 % (K3) and the factors that explain the score."""
+    return Response(build_twin_layers(db).risk(), media_type=GEOJSON)
