@@ -107,11 +107,11 @@ class Diagram:
             "</mxGeometry></mxCell>"
         )
 
-    def legend(self, x: float, y: float, dashed_label: str = "монтиране и изходящи") -> None:
-        self.text("<b>Легенда</b>", x, y, 300, 26, 14)
+    def legend(self, x: float, y: float, dashed_label: str = "mounts and outbound") -> None:
+        self.text("<b>Legend</b>", x, y, 300, 26, 14)
         for i, (label, colour, dashed) in enumerate((
-            ("заявки", INK, 0), (dashed_label, "#5A6B86", 1),
-            ("разгръщане", "#E8770E", 0)
+            ("requests", INK, 0), (dashed_label, "#5A6B86", 1),
+            ("deployment", "#E8770E", 0)
         )):
             yy = y + 34 + i * 26
             self._vertex("", f"endArrow=none;html=1;strokeWidth=2;strokeColor={colour};"
