@@ -12,6 +12,7 @@ class PlanPieceOutput:
     id: str
     segment_id: str
     cell_id: str
+    district: str | None
     kind: str
     length_m: float
     # Resident-hours avoided per year (K1).

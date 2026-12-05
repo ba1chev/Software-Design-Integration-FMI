@@ -82,6 +82,7 @@ CELLS_QUERY = """
     )
     SELECT
         c.id, c."column" AS i, c."row" AS j,
+        d.name AS district,
         r.score AS probability,
         r.percentile,
         r.factors,
@@ -92,6 +93,10 @@ CELLS_QUERY = """
     JOIN risk_scores r ON r.cell_id = c.id
     LEFT JOIN people ON people.i = c."column" AND people.j = c."row"
     LEFT JOIN pipes ON pipes.cell_id = c.id
+    LEFT JOIN LATERAL (
+        SELECT name FROM districts
+        WHERE ST_Contains(geom, ST_PointOnSurface(c.geom)) LIMIT 1
+    ) d ON true
 """
 
 # Replacement units with their map geometry.

@@ -90,6 +90,7 @@ class PlanRecommender:
                 id=str(piece_id),
                 segment_id=piece["segment_id"],
                 cell_id=piece["cell_id"],
+                district=cell["district"],
                 kind=piece["kind"],
                 length_m=round(float(piece["length_m"])),
                 value=round(float(values[piece_id])),

@@ -153,6 +153,7 @@ RISK_QUERY = """
             'geometry', ST_AsGeoJSON(c.geom, :precision)::jsonb,
             'properties', jsonb_build_object(
                 'id', c.id,
+                'district', d.name,
                 'percentile', r.percentile,
                 'top', r.top,
                 'scored_at', r.scored_at,
@@ -163,6 +164,10 @@ RISK_QUERY = """
     )::text
     FROM risk_cells c
     JOIN risk_scores r ON r.cell_id = c.id
+    LEFT JOIN LATERAL (
+        SELECT name FROM districts
+        WHERE ST_Contains(geom, ST_PointOnSurface(c.geom)) LIMIT 1
+    ) d ON true
 """
 
 # Latest training run of every model.
