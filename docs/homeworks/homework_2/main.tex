@@ -96,70 +96,71 @@ toplo.bg на всеки 15~мин и пази всяка промяна, за �
 \begin{figure}[H]
 \centering
 \begin{tikzpicture}[
-  layer/.style={draw=layerdraw, fill=layerfill, rounded corners=3pt, minimum width=14.2cm, minimum height=1.32cm},
+  layer/.style={draw=layerdraw, fill=layerfill, rounded corners=3pt, minimum width=14.2cm, minimum height=1.45cm},
   box/.style={execute at begin node={\hyphenpenalty=10000\relax}, draw=boxdraw, fill=boxfill, rounded corners=2pt, font=\scriptsize, align=center, minimum height=0.86cm, inner sep=2pt},
   lbl/.style={font=\scriptsize\bfseries, align=left, anchor=west, text=layerdraw},
-  side/.style={execute at begin node={\hyphenpenalty=10000\relax}, draw=black!45, fill=sidefill, rounded corners=3pt, font=\scriptsize, align=center, minimum width=1.75cm},
+  side/.style={execute at begin node={\hyphenpenalty=10000\relax}, draw=black!45, fill=sidefill, rounded corners=3pt, font=\scriptsize, align=center, minimum width=1.9cm},
   ar/.style={-{Stealth[length=1.8mm]}, draw=black!65, thick}]
 
-% Слоеве (отдолу нагоре)
+% Слоеве (отдолу нагоре); кутиите стоят в мрежа, така че всяка стрелка
+% между два слоя е отвесна
 \node[layer] (L1) at (0,0) {};
-\node[layer] (L2) at (0,1.55) {};
-\node[layer] (L3) at (0,3.10) {};
-\node[layer] (L4) at (0,4.65) {};
-\node[layer] (L5) at (0,6.20) {};
+\node[layer] (L2) at (0,1.8) {};
+\node[layer] (L3) at (0,3.6) {};
+\node[layer] (L4) at (0,5.4) {};
+\node[layer] (L5) at (0,7.2) {};
 \foreach \l/\t in {L1/{01 Физически\\свят и\\източници}, L2/{02 Приемане\\на данните}, L3/{03 Ядро на\\двойника}, L4/{04 Услуги}, L5/{05 Изживяване}}
   \node[lbl] at ($(\l.west)+(0.12,0)$) {\t};
 
 % 01 Източници
-\node[box, text width=2.1cm] (s1) at (-3.75,0) {Карта на авариите\\toplo.bg (15~мин)};
-\node[box, text width=2.0cm] (s2) at (-1.45,0) {Open-Meteo\\(почасово, прогноза)};
-\node[box, text width=2.6cm] (s3) at (0.95,0) {Sofiaplan: мрежа ОУП 2009,\\райони, адреси с население};
-\node[box, text width=1.9cm] (s4) at (3.45,0) {Wayback Machine\\история на картата};
-\node[box, text width=1.7cm] (s5) at (5.6,0) {OpenStreetMap\\сгради, улици};
+\node[box, text width=1.98cm, minimum height=1.2cm] (s1) at (-3.78,0) {Карта на авариите\\toplo.bg (15~мин)};
+\node[box, text width=1.98cm, minimum height=1.2cm] (s2) at (-1.39,0) {Open-Meteo\\(почасово, прогноза)};
+\node[box, text width=1.98cm, minimum height=1.2cm] (s3) at (1.00,0) {Sofiaplan: мрежа ОУП 2009, райони, адреси с население};
+\node[box, text width=1.98cm, minimum height=1.2cm] (s4) at (3.39,0) {Wayback Machine\\история на картата};
+\node[box, text width=1.98cm, minimum height=1.2cm] (s5) at (5.78,0) {OpenStreetMap\\сгради, улици};
 
 % 02 Приемане
-\node[box, text width=4.0cm] (c1) at (-2.5,1.55) {Колектори (httpx, планировчик)\\сурови snapshot-и при промяна};
-\node[box, text width=4.7cm] (c2) at (2.75,1.55) {Хармонизация и качество\\Shapely, PostGIS (EPSG:4326)};
+\node[box, text width=4.26cm] (c1) at (-2.50,1.8) {Колектори (httpx, планировчик)\\сурови snapshot-и при промяна};
+\node[box, text width=6.16cm] (c2) at (3.45,1.8) {Хармонизация и качество\\Shapely, PostGIS (EPSG:4326)};
 
 % 03 Ядро
-\node[box, text width=4.3cm] (t1) at (-2.5,3.10) {PostgreSQL + PostGIS\\обекти, геометрии,\\история на състоянията};
-\node[box, text width=4.7cm] (t2) at (2.75,3.10) {Цифров модел: клетка, участък, квартал,\\сграда, прекъсване, метео и връзките им};
+\node[box, text width=3.56cm] (t1) at (-2.85,3.6) {PostgreSQL + PostGIS\\обекти, геометрии,\\история на състоянията};
+\node[box, text width=5.26cm] (t2) at (2.30,3.6) {Цифров модел: клетка, участък, квартал,\\сграда, прекъсване, метео и връзките им};
 
 % 04 Услуги
-\node[box, text width=2.55cm] (v1) at (-3.85,4.65) {ML: риск, прогноза,\\възстановяване, SHAP};
-\node[box, text width=1.6cm] (v2) at (-1.55,4.65) {What-if\\симулатор};
-\node[box, text width=1.6cm] (v3) at (0.45,4.65) {Препоръки\\OR-Tools};
-\node[box, text width=1.75cm] (v4) at (2.55,4.65) {OGC API --\\Features (pygeoapi)};
-\node[box, text width=1.75cm] (v5) at (4.65,4.65) {Twin API\\(FastAPI)};
+\node[box, text width=1.82cm] (v1) at (-3.92,5.4) {ML: риск, прогноза, възстановяване, SHAP};
+\node[box, text width=1.36cm] (v2) at (-1.85,5.4) {What-if\\симулатор};
+\node[box, text width=1.36cm] (v3) at (0.05,5.4) {Препоръки\\OR-Tools};
+\node[box, text width=1.66cm] (v4) at (2.10,5.4) {OGC API --\\Features\\(pygeoapi)};
+\node[box, text width=1.56cm] (v5) at (4.30,5.4) {Twin API\\(FastAPI)};
 
 % 05 Изживяване
-\node[box, text width=5.6cm] (u1) at (-1.5,6.20) {Уеб интерфейс: React, MapLibre GL, deck.gl, ECharts\\карта, табла, сценарии, справка по адрес};
-\node[box, text width=3.4cm] (u2) at (3.75,6.20) {AI асистент (Ollama, qwen3)\\чат с tool calling към API};
+\node[box, text width=8.51cm] (u1) at (-0.375,7.2) {Уеб интерфейс: React, MapLibre GL, deck.gl, ECharts\\карта, табла, сценарии, справка по адрес};
+\node[box, text width=2.36cm] (u2) at (5.60,7.2) {AI асистент\\Ollama или Bedrock\\tool calling към API};
 
 % Странична лента
-\node[side, minimum height=7.5cm, text width=1.75cm] (x) at (8.2,3.10) {\textbf{Хоризон-}\\\textbf{тално}\\[6pt]качество на данните\\[6pt]сигурност и роли\\[6pt]логове и наблюда-\\емост\\[6pt]Docker Compose\\[6pt]тестове};
+\node[side, minimum height=8.65cm, text width=1.75cm] (x) at (8.2,3.6) {\textbf{Хоризон-}\\\textbf{тално}\\[6pt]качество на данните\\[6pt]сигурност и роли\\[6pt]логове и наблюда-\\емост\\[6pt]Terraform\\и Docker\\[6pt]тестове};
 
-% Потоци
-\draw[ar] (s1.north) -- (s1.north |- c1.south);
-\draw[ar] (s2.north) -- ++(0,0.35) -| ([xshift=6mm]c1.south);
-\draw[ar] (s3.north) -- ++(0,0.35) -| ([xshift=-14mm]c2.south);
-\draw[ar] (s4.north) -- (s4.north |- c2.south);
-\draw[ar] (s5.north) -- ++(0,0.35) -| ([xshift=20mm]c2.south);
+% Потоци: източници -> приемане
+\foreach \s/\c in {s1/c1, s2/c1, s3/c2, s4/c2, s5/c2}
+  \draw[ar] (\s.north) -- (\s.north |- \c.south);
 \draw[ar] (c1) -- (c2);
-\draw[ar] (c2.north) -- (t2.south);
+
+% приемане -> ядро
+\draw[ar] (t2.south |- c2.north) -- (t2.south);
 \draw[ar] (t2) -- (t1);
-\draw[ar] (t1.north) -- ++(0,0.3) -| (v1.south);
-\draw[ar] (t1.north) -- ++(0,0.3) -| (v2.south);
-\draw[ar] (t2.north) -- ++(0,0.3) -| (v3.south);
-\draw[ar] (t2.north) -- (v4.south);
-\draw[ar] (t2.north) -- ++(0,0.3) -| (v5.south);
+
+% ядро -> услуги
+\foreach \t/\v in {t1/v1, t1/v2, t2/v3, t2/v4, t2/v5}
+  \draw[ar] (\v.south |- \t.north) -- (\v.south);
 \draw[ar] (v1) -- (v2);
 \draw[ar] (v2) -- (v3);
-\draw[ar] (v5.north) -- ++(0,0.3) -| (u1.south);
-\draw[ar] (v4.north) -- ++(0,0.3) -| ([xshift=12mm]u1.south);
-\draw[ar] (u2.west) -- (u1.east);
-\draw[ar, dashed] (u2.south) -- ++(0,-0.36) -| (v5.north);
+
+% услуги -> изживяване; асистентът вика Twin API (пунктир)
+\draw[ar] (v4.north) -- (v4.north |- u1.south);
+\draw[ar] ([xshift=-6mm]v5.north) -- ([xshift=-6mm]v5.north |- u1.south);
+\draw[ar, dashed] ([xshift=4.5mm]v5.north |- u2.south) -- ([xshift=4.5mm]v5.north);
+\draw[ar] (u2) -- (u1);
 \end{tikzpicture}
 \caption{Архитектура на двойника по петте слоя на референтния модел. Пунктирът е
 пътят на AI асистента: той не чете базата, а вика същите API като интерфейса.}
@@ -265,14 +266,14 @@ OGC стандарт & OGC API -- Features чрез pygeoapi &
 Препоръки & Google OR-Tools &
 Изборът на участъци при бюджет в км е задача за раница (knapsack); OR-Tools я решава точно и бързо. \\
 \addlinespace[2pt]
-AI асистент & Ollama, qwen3:14b (резерва: qwen3.5:9b) &
-Локален модел с tool calling: данните не напускат машината и няма разходи за API. Ползваме директно клиента на Ollama вместо LangChain, за да няма излишен слой; асистентът е PoC. \\
+AI асистент & Ollama, qwen3:14b (резерва: qwen3.5:9b); Claude Sonnet 5.5 в Amazon Bedrock &
+По подразбиране локален модел с tool calling: данните не напускат машината и няма разходи за API. При стартиране може да се избере Claude в Bedrock (през boto3 и AWS credentials на машината), който отговаря по-бързо и по-надеждно. Ползваме директно клиента на Ollama вместо LangChain, за да няма излишен слой; асистентът е PoC. \\
 \addlinespace[2pt]
 Интерфейс & React + Vite + TypeScript, MapLibre GL, deck.gl, ECharts, Tailwind + shadcn/ui &
 Интерактивна векторна карта с 3D сгради, heatmap и плъзгач по времето (deck.gl), табла и сравнение на сценарии. Streamlit отпадна заради ограничения интерфейс. \\
 \addlinespace[2pt]
-Разработка & Git, Docker Compose, pytest, ruff &
-Стартиране с една команда; тестове на парсерите (сайтът може да промени формата си) и на моделите. \\
+Разработка & Git, Terraform, Docker, pytest, ruff &
+Стартиране с една команда (\texttt{terraform apply} пуска всички компоненти в Docker); тестове на парсерите (сайтът може да промени формата си) и на моделите. \\
 \end{xltabular}
 }
 
@@ -291,7 +292,7 @@ AI асистент & Ollama, qwen3:14b (резерва: qwen3.5:9b) &
 \midrule
 05.12--17.12 & Колектор на toplo.bg (работи), обхват и архитектура (ДР1, ДР2). & Натрупана история, одобрен план \\
 \addlinespace[2pt]
-18.12--24.12 & Скелет на проекта и Docker Compose; схема в PostGIS; зареждане на Sofiaplan, OSM и Open-Meteo. & MS1: всички източници в PostGIS \\
+18.12--24.12 & Скелет на проекта, Terraform и Docker; схема в PostGIS; зареждане на Sofiaplan, OSM и Open-Meteo. & MS1: всички източници в PostGIS \\
 \addlinespace[2pt]
 25.12--31.12 & Хармонизация и състояния на прекъсванията; pygeoapi колекции; карта с активните прекъсвания. & MS2: жива карта със засегнатите жители (К5) \\
 \addlinespace[2pt]
@@ -316,7 +317,7 @@ AI асистент & Ollama, qwen3:14b (резерва: qwen3.5:9b) &
 \textbf{Член} & \textbf{Роля} & \textbf{Компоненти и резултати} \\
 \midrule
 Йоан Байчев & Архитектура и интеграция, AI асистент &
-Скелет на проекта, Docker Compose, Twin API (общите части), AI асистент с инструментите му, чат панел, интеграция и демо. \\
+Скелет на проекта, Terraform и Docker, Twin API (общите части), AI асистент с инструментите му, чат панел, интеграция и демо. \\
 \addlinespace[2pt]
 Калоян Марков & Данни и качество &
 Колектори, хармонизация, схема в PostGIS, проверки за качество, екран за състоянието на данните. \\
