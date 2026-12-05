@@ -6,3 +6,6 @@ __pycache__/
 
 # Collected data and logs (grow with every poll)
 data/
+
+# Local settings, may hold secrets
+.env

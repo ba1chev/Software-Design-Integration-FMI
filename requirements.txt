@@ -1,1 +1,5 @@
 httpx==0.28.1
+SQLAlchemy==2.1.10
+GeoAlchemy2==0.21.0
+psycopg[binary]==3.3.9
+pydantic-settings==2.16.4
