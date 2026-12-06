@@ -34,7 +34,7 @@ export default function AddressDetails({ address, onOutage, onClose }: AddressDe
             {back ? (
               <>
                 Очаква се да се върне около{" "}
-                <span className="font-mono text-amber">{formatClock(new Date(back))}</span>
+                <span className="font-mono text-amber">{formatWhen(back)}</span>
               </>
             ) : (
               "Без обявен срок за възстановяване."
@@ -109,4 +109,11 @@ function Fact({ label, value, hot = false }: { label: string; value: string; hot
       <div className={`mt-0.5 font-display text-base font-semibold ${hot ? "text-neon" : ""}`}>{value}</div>
     </div>
   );
+}
+
+// Only the hour today, the date as well on any
+// other day, so a restoration days away reads so.
+function formatWhen(value: string): string {
+  const today = new Date().toDateString() === new Date(value).toDateString();
+  return today ? formatClock(value) : formatDate(value);
 }

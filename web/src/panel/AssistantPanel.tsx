@@ -226,30 +226,113 @@ function describe(args: Record<string, unknown>): string {
 }
 
 // The model writes light Markdown: paragraphs,
-// "- " lists and **bold**. It is turned into
-// elements, never into raw HTML.
+// lists (nested by indent), **bold** and tables.
+// Runs of lines of one kind become one element,
+// never raw HTML.
+const ITEM = /^(\s*)([-*•]|\d+\.)\s+/;
+const ROW = /^\s*\|.*\|\s*$/;
+
+type Run = { kind: "list" | "table" | "text"; lines: string[] };
+
 function Rich({ text }: { text: string }) {
-  const blocks = text.split(/\n{2,}/);
+  const runs: Run[] = [];
+  for (const line of text.split("\n")) {
+    if (!line.trim()) {
+      runs.push({ kind: "text", lines: [] });
+      continue;
+    }
+    const kind = ROW.test(line) ? "table" : ITEM.test(line) ? "list" : "text";
+    const last = runs[runs.length - 1];
+    if (last && last.kind === kind && (kind !== "text" || last.lines.length > 0)) {
+      last.lines.push(line);
+    } else {
+      runs.push({ kind, lines: [line] });
+    }
+  }
   return (
     <>
-      {blocks.map((block, index) => {
-        const lines = block.split("\n").filter((line) => line.trim());
-        const items = lines.filter((line) => /^\s*([-*•]|\d+\.)\s+/.test(line));
-        if (items.length === lines.length && items.length > 0) {
-          return (
-            <ul key={index} className="list-disc space-y-1 pl-4">
-              {items.map((line, item) => (
-                <li key={item}>{inline(line.replace(/^\s*([-*•]|\d+\.)\s+/, ""))}</li>
-              ))}
-            </ul>
-          );
-        }
+      {runs
+        .filter((run) => run.lines.length > 0)
+        .map((run, index) =>
+          run.kind === "list" ? (
+            <List key={index} lines={run.lines} />
+          ) : run.kind === "table" ? (
+            <Table key={index} lines={run.lines} />
+          ) : (
+            <p key={index} className="whitespace-pre-line">
+              {inline(run.lines.join("\n"))}
+            </p>
+          )
+        )}
+    </>
+  );
+}
+
+function List({ lines }: { lines: string[] }) {
+  return (
+    <ul className="space-y-1">
+      {lines.map((line, index) => {
+        const [, indent, marker] = ITEM.exec(line)!;
+        const numbered = /\d/.test(marker);
         return (
-          <p key={index} className="whitespace-pre-line">
-            {inline(block)}
-          </p>
+          <li key={index} className="flex gap-2" style={{ paddingLeft: indent.length ? "1rem" : 0 }}>
+            <span className={`shrink-0 ${numbered ? "font-mono text-xs leading-5 text-cyan" : "text-amber"}`}>
+              {numbered ? marker : "•"}
+            </span>
+            <span>{inline(line.replace(ITEM, ""))}</span>
+          </li>
         );
       })}
+    </ul>
+  );
+}
+
+function Table({ lines }: { lines: string[] }) {
+  const cells = (line: string) => line.trim().replace(/^\||\|$/g, "").split("|").map((cell) => cell.trim());
+  // The second row of a Markdown table only marks
+  // the columns, e.g. |---|---:|.
+  const rows = lines.filter((line) => !/^\s*\|[\s:|-]+\|\s*$/.test(line)).map(cells);
+  const [head, ...body] = rows;
+  return (
+    <div className="overflow-x-auto rounded-xl ring-1 ring-white/10">
+      <table className="w-full text-xs">
+        <thead className="bg-white/5 text-dim">
+          <tr>
+            {head.map((cell, index) => (
+              <th key={index} className={`px-2.5 py-1.5 font-medium ${index ? "text-right" : "text-left"}`}>
+                {inline(cell)}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-white/5">
+          {body.map((row, index) => (
+            <tr key={index}>
+              {row.map((cell, column) => (
+                <td key={column} className={`px-2.5 py-1.5 ${column ? "whitespace-nowrap text-right font-mono" : ""}`}>
+                  <Cell text={cell} number={column > 0} />
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+// A value with its band, e.g. "73,0 (62–84)", puts
+// the band on a small second line, so the numbers
+// keep to one line and the table to the panel.
+function Cell({ text, number }: { text: string; number: boolean }) {
+  const band = number ? /^(.*\S)\s+(\([^)]*\))$/.exec(text) : null;
+  if (!band) {
+    return <>{inline(text)}</>;
+  }
+  return (
+    <>
+      {inline(band[1])}
+      <span className="block text-[10px] text-faint">{band[2]}</span>
     </>
   );
 }

@@ -130,7 +130,7 @@ function Outcome({ label, base, value, format }: OutcomeProps) {
       <div className="text-xs text-mist">{label}</div>
       <div className="mt-1.5 flex items-baseline gap-2">
         <span className="font-display text-xl font-semibold">{format(Math.round(value.mean))}</span>
-        <span className={`text-xs font-medium ${tone}`}>
+        <span className={`whitespace-nowrap text-xs font-medium ${tone}`}>
           {change > 0 ? "+" : ""}
           {formatPercent(change)}
         </span>

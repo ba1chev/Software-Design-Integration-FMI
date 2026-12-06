@@ -21,7 +21,11 @@ export default function Timeline({ replay }: { replay: Replay }) {
   const { frames, index, playing } = replay;
   const peak = Math.max(...frames.map((frame) => frame.residents), 1);
   const current = index === null ? null : frames[index];
-  const days = frames.filter((_, frame) => frame % 6 === 5);
+  // One label a day, at the bar a day before the
+  // last poll, two days before, and so on.
+  const days = frames
+    .map((frame, bar) => ({ frame, bar }))
+    .filter(({ bar }) => (frames.length - 1 - bar) % 6 === 0);
 
   return (
     <section
@@ -39,9 +43,15 @@ export default function Timeline({ replay }: { replay: Replay }) {
       </button>
 
       <div className="min-w-0 flex-1">
-        <div className="flex justify-between text-[11px] text-dim">
-          {days.map((frame, day) => (
-            <span key={frame.at} className={day === days.length - 1 ? "text-ink" : ""}>
+        {/* Each day sits over the bar of its moment,
+            so a label and the bar under it agree. */}
+        <div className="relative h-4 text-[11px] text-dim">
+          {days.map(({ frame, bar }, day) => (
+            <span
+              key={frame.at}
+              className={`absolute whitespace-nowrap ${day === days.length - 1 ? "-translate-x-full text-ink" : "-translate-x-1/2"}`}
+              style={{ left: `${((bar + (day === days.length - 1 ? 1 : 0.5)) / frames.length) * 100}%` }}
+            >
               {day === days.length - 1 ? "днес" : weekday.format(frame.at)}
             </span>
           ))}

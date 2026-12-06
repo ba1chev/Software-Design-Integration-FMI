@@ -111,6 +111,9 @@ export default function App() {
   const frame = replay.index === null ? null : replay.frames[replay.index];
   const detail = Boolean(outage || cell || place);
   const monitor = tab === "monitor";
+  // The chat gets a wider panel, for tables and
+  // long answers.
+  const wide = tab === "assistant" && !detail;
   const freshness = summary.data?.freshness_minutes;
 
   return (
@@ -130,6 +133,7 @@ export default function App() {
           }}
           place={place}
           timeline={monitor}
+          wide={wide}
         />
         {/* Shade behind the header and the timeline,
             so they read over any part of the city. */}
@@ -142,6 +146,7 @@ export default function App() {
           residents={frame ? frame.residents : (summary.data?.affected_heated_residents ?? null)}
           replayAt={frame ? frame.at : null}
           offline={Boolean(summary.error ?? outages.error)}
+          wide={wide}
         >
           <AddressSearch
             onPick={(address) => {
@@ -154,9 +159,9 @@ export default function App() {
         <MapLayers visible={visible} onToggle={(group) => setVisible((value) => ({ ...value, [group]: !value[group] }))} />
 
         <aside
-          className={`glass absolute top-5 right-5 z-10 flex w-[400px] flex-col overflow-hidden rounded-3xl transition-[bottom] duration-300 ${
+          className={`glass absolute top-5 right-5 z-10 flex flex-col overflow-hidden rounded-3xl transition-[bottom,width] duration-300 ${
             monitor ? "bottom-[132px]" : "bottom-5"
-          }`}
+          } ${wide ? "w-[560px]" : "w-[400px]"}`}
         >
           {!detail && (
             <header className="flex items-center justify-between border-b border-white/5 px-5 py-3.5">

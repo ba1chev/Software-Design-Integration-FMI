@@ -43,6 +43,9 @@ interface TwinMapProps {
   // The timeline under the map, which the controls
   // move up for.
   timeline: boolean;
+  // The wider panel of the chat, which the
+  // attribution moves left for.
+  wide: boolean;
 }
 
 const EMPTY: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
@@ -59,7 +62,7 @@ const PANEL_PADDING = { top: 96, bottom: 110, left: 90, right: 430 };
 const PING_MS = 1800;
 
 export default function TwinMap(props: TwinMapProps) {
-  const { outages, districts, network, risk, plan, visible, selection, onSelect, place, timeline } = props;
+  const { outages, districts, network, risk, plan, visible, selection, onSelect, place, timeline, wide } = props;
   const container = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<Map | null>(null);
   const onSelectRef = useRef(onSelect);
@@ -182,7 +185,7 @@ export default function TwinMap(props: TwinMapProps) {
   // MapLibre makes its container relative, so the
   // absolute positioning lives on a wrapper.
   return (
-    <div className={`twin-map absolute inset-0 ${timeline ? "with-timeline" : ""}`}>
+    <div className={`twin-map absolute inset-0 ${timeline ? "with-timeline" : ""} ${wide ? "wide-panel" : ""}`}>
       <div ref={container} className="h-full w-full" />
     </div>
   );

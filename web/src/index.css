@@ -154,6 +154,10 @@ select option {
   transition: bottom 0.3s;
 }
 
+.twin-map.wide-panel .maplibregl-ctrl-bottom-right {
+  right: 592px;
+}
+
 .twin-map.with-timeline .maplibregl-ctrl-bottom-left,
 .twin-map.with-timeline .maplibregl-ctrl-bottom-right {
   bottom: 124px;
