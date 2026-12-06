@@ -47,11 +47,11 @@
 \newcolumntype{L}{>{\raggedright\arraybackslash}X}
 \newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
 
-% Цветове на диаграмата: топли тонове (топлофикация)
-\definecolor{layerfill}{HTML}{FDF0EC}
-\definecolor{layerdraw}{HTML}{C0533A}
-\definecolor{boxfill}{HTML}{F6C9BC}
-\definecolor{boxdraw}{HTML}{9E3B26}
+% Цветове на диаграмата: жълтата палитра на курса по управление на проекти
+\definecolor{layerfill}{HTML}{FFF9DD}
+\definecolor{layerdraw}{HTML}{B8901A}
+\definecolor{boxfill}{HTML}{F7E39A}
+\definecolor{boxdraw}{HTML}{8C7520}
 \definecolor{sidefill}{HTML}{EFEFEF}
 
 \begin{document}
@@ -98,7 +98,7 @@ toplo.bg на всеки 15~мин и пази всяка промяна, за �
 \begin{tikzpicture}[
   layer/.style={draw=layerdraw, fill=layerfill, rounded corners=3pt, minimum width=14.2cm, minimum height=1.45cm},
   box/.style={execute at begin node={\hyphenpenalty=10000\relax}, draw=boxdraw, fill=boxfill, rounded corners=2pt, font=\scriptsize, align=center, minimum height=0.86cm, inner sep=2pt},
-  lbl/.style={font=\scriptsize\bfseries, align=left, anchor=west, text=layerdraw},
+  lbl/.style={font=\scriptsize\bfseries, align=left, anchor=west, text=boxdraw},
   side/.style={execute at begin node={\hyphenpenalty=10000\relax}, draw=black!45, fill=sidefill, rounded corners=3pt, font=\scriptsize, align=center, minimum width=1.9cm},
   ar/.style={-{Stealth[length=1.8mm]}, draw=black!65, thick}]
 
