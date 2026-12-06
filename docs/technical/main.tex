@@ -51,11 +51,11 @@
 \newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
 \setcounter{tocdepth}{1}
 
-% Цветове на диаграмата: топли тонове (топлофикация)
-\definecolor{layerfill}{HTML}{FDF0EC}
-\definecolor{layerdraw}{HTML}{C0533A}
-\definecolor{boxfill}{HTML}{F6C9BC}
-\definecolor{boxdraw}{HTML}{9E3B26}
+% Цветове на диаграмата: жълтата палитра на курса по управление на проекти
+\definecolor{layerfill}{HTML}{FFF9DD}
+\definecolor{layerdraw}{HTML}{B8901A}
+\definecolor{boxfill}{HTML}{F7E39A}
+\definecolor{boxdraw}{HTML}{8C7520}
 \definecolor{sidefill}{HTML}{EFEFEF}
 
 \begin{document}
@@ -215,7 +215,7 @@ CSV/PDF от интерфейса е в следващата версия. \\
 \begin{tikzpicture}[
   layer/.style={draw=layerdraw, fill=layerfill, rounded corners=3pt, minimum width=14.2cm, minimum height=1.45cm},
   box/.style={execute at begin node={\hyphenpenalty=10000\relax}, draw=boxdraw, fill=boxfill, rounded corners=2pt, font=\scriptsize, align=center, minimum height=0.86cm, inner sep=2pt},
-  lbl/.style={font=\scriptsize\bfseries, align=left, anchor=west, text=layerdraw},
+  lbl/.style={font=\scriptsize\bfseries, align=left, anchor=west, text=boxdraw},
   side/.style={execute at begin node={\hyphenpenalty=10000\relax}, draw=black!45, fill=sidefill, rounded corners=3pt, font=\scriptsize, align=center, minimum width=1.9cm},
   ar/.style={-{Stealth[length=1.8mm]}, draw=black!65, thick}]
 
@@ -228,8 +228,8 @@ CSV/PDF от интерфейса е в следващата версия. \\
   \node[lbl] at ($(\l.west)+(0.12,0)$) {\t};
 
 % 01 Източници
-\node[box, text width=2.3cm, minimum height=1.2cm] (s1) at (-3.40,0) {Карта на авариите\\toplo.bg (15~мин)};
-\node[box, text width=2.3cm, minimum height=1.2cm] (s2) at (-1.05,0) {Open-Meteo\\(почасово, прогноза)};
+\node[box, text width=2.3cm, minimum height=1.2cm] (s1) at (-3.60,0) {Карта на авариите\\toplo.bg (15~мин)};
+\node[box, text width=2.3cm, minimum height=1.2cm] (s2) at (-0.95,0) {Open-Meteo\\(почасово, прогноза)};
 \node[box, text width=2.3cm, minimum height=1.2cm] (s3) at (1.75,0) {Sofiaplan: мрежа ОУП 2009, райони, адреси};
 \node[box, text width=2.3cm, minimum height=1.2cm] (s4) at (4.60,0) {Wayback Machine\\история на картата};
 
