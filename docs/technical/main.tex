@@ -34,7 +34,6 @@
 \usepackage{caption}
 \usepackage{xcolor}
 \usepackage{graphicx}
-\usepackage[figuresright]{rotating}
 \usepackage{fancyvrb}
 \usepackage{tikz}
 \usetikzlibrary{positioning,arrows.meta,fit,calc}
@@ -620,12 +619,12 @@ nginx с интерфейса. Паролата на базата се гене�
   задача поотделно и KMS за криптирането на всичко в покой.
 \end{itemize}
 
-\begin{sidewaysfigure}
+\begin{figure}[tbp]
 \centering
-\includegraphics[width=\linewidth,height=0.9\textwidth,keepaspectratio]{diagrams/prod/prod_infra.pdf}
+\includegraphics[width=\textwidth]{diagrams/prod/prod_infra.pdf}
 \caption{Архитектурата в AWS, обща за dev, staging и prod.}
 \label{fig:prod}
-\end{sidewaysfigure}
+\end{figure}
 
 \subsection{Среди и политики}
 
