@@ -923,7 +923,7 @@ RPO\,/\,RTO & -- & -- & 5~мин\,/\,1~ч при отказ на зона; 24~ч
 \addlinespace[2pt]
 Логове & 7 дни & 14 дни & 90 дни \\
 \addlinespace[2pt]
-Внедряване & rolling, автоматично & blue/green, с одобрение & blue/green, с одобрение \\
+Внедряване & blue/green, all at once, автоматично & blue/green, linear, с одобрение & blue/green, canary, с одобрение \\
 \addlinespace[2pt]
 Достъп на хората & разработчиците, четене и запис & разработчиците, само четене &
 само четене; промени само през pipeline \\
@@ -1182,9 +1182,9 @@ reboot with failover, AWS Backup restore & на тримесечие, в staging
 \begin{tikzpicture}[stage/.style={ent, minimum width=2.75cm, minimum height=1.25cm, text width=2.6cm}]
 \node[stage] (ci) at (0,0) {\textbf{Интеграция}\\статичен анализ, тестове, план на Terraform};
 \node[stage] (cd) at (3.45,0) {\textbf{Доставка}\\образи в ECR, версия в S3, git таг};
-\node[stage, fill=layerfill] (dev) at (6.9,0) {\textbf{dev}\\автоматично, rolling};
-\node[stage, fill=layerfill] (stg) at (10.35,0) {\textbf{staging}\\одобрение, blue/green, e2e};
-\node[stage, fill=layerfill] (prd) at (13.8,0) {\textbf{prod}\\одобрение, blue/green, canary 10\%};
+\node[stage, fill=layerfill] (dev) at (6.9,0) {\textbf{dev}\\автоматично, all at once};
+\node[stage, fill=layerfill] (stg) at (10.35,0) {\textbf{staging}\\одобрение, linear, e2e};
+\node[stage, fill=layerfill] (prd) at (13.8,0) {\textbf{prod}\\одобрение, canary 10\%};
 \draw[flow] (ci) -- (cd);
 \draw[flow] (cd) -- (dev);
 \draw[flow] (dev) -- (stg);
@@ -1203,12 +1203,38 @@ staging и prod след одобрение в GitHub environment от опре�
 след като са прочели плана на Terraform. Staging приема само версия, успешна в dev,
 а prod само версия, успешна в staging.
 
-В staging и prod ECS внедрява blue/green: новите задачи поемат 10\% от трафика за
-5~мин, докато алармите (5xx, неуспешни health checks) следят; после поемат всичко,
-а старите задачи остават още 10~мин, така че връщането назад е смяна на теглата.
-При аларма или неуспешен smoke тест ECS връща старата версия сам. След края на
-внедряването връщането е ново внедряване на предишната версия; базата никога не
-се връща назад от pipeline-а.
+\subsection{Стратегия на внедряване}
+
+Всяка версия е неизменяема: образите ѝ носят номера на версията и никога не се
+презаписват. Затова във всяка среда ECS внедрява \emph{blue/green}: новата версия
+(green) стартира пълен набор задачи в отделна target group на балансьора, докато
+старата (blue) още обслужва трафика. Двете версии работят едновременно, а
+стратегията определя как трафикът преминава от едната към другата:
+
+\begin{center}\small
+\begin{tabularx}{\textwidth}{@{}P{2.1cm}P{5.2cm}P{1.5cm}L@{}}
+\toprule
+\textbf{Стратегия} & \textbf{Прехвърляне на трафика} & \textbf{Среда} & \textbf{Защо там} \\
+\midrule
+All at once & целият трафик наведнъж, след health checks на новите задачи & dev &
+кратък отказ не струва нищо, а новата версия е налична веднага \\
+\addlinespace[2pt]
+Linear & по 25\% на всеки 3~мин, до 100\% за 12~мин & staging & двете версии работят
+заедно под нарастващ трафик, докато вървят e2e тестовете: проверка, че новата
+версия е съвместима със старата (разд.~\ref{sec:change}) \\
+\addlinespace[2pt]
+Canary & 10\% за 10~мин, после 100\% & prod & при проблем е засегната само малка
+част от потребителите, а решението идва бързо от алармите \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+По време на прехвърлянето алармите (дял 5xx, неуспешни health checks, p95 на
+времето за отговор) и smoke тестът следят новата версия; при аларма ECS връща целия
+трафик към старата сам. След пълното прехвърляне старите задачи остават още 15~мин,
+така че връщането назад е само смяна на теглата в балансьора. По-късно връщането е
+ново внедряване на предишната версия; базата никога не се връща назад от
+pipeline-а.
 
 \subsection{Управление на промените}
 \label{sec:change}
