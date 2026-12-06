@@ -46,7 +46,7 @@ every step upserts, so nothing is duplicated.
 | Service | URL | What it serves |
 |---|---|---|
 | Web UI | http://localhost:8080 | Live map: outages, districts, network, KPI panel, address lookup; scenarios, recommendations and repair windows; AI assistant; CSV and PDF reports |
-| Twin API | http://localhost:8000/docs | `/api/summary`, `/api/outages`, `/api/districts`, `/api/network`, `/api/risk`, `/api/models`, `/api/forecast`, `/api/addresses?q=`, `/api/recommendations`, `POST /api/scenarios`, `/api/repair-windows`, `/api/export/*.csv`, `POST /api/assistant` |
+| Twin API | http://localhost:8000/docs | `/api/summary`, `/api/outages`, `/api/timeline`, `/api/districts`, `/api/network`, `/api/risk`, `/api/models`, `/api/forecast`, `/api/addresses?q=`, `/api/recommendations`, `POST /api/scenarios`, `/api/repair-windows`, `/api/export/*.csv`, `POST /api/assistant` |
 | OGC API – Features | http://localhost:5050 | Collections `outages`, `network`, `districts`, `addresses` (pygeoapi) |
 
 The state of an outage comes from the `outage_status` view: `restored` when the last
