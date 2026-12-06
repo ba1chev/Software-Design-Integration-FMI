@@ -21,6 +21,10 @@ export interface OutageProperties {
   published_at: string | null;
   first_seen_at: string;
   last_seen_at: string;
+  // Restoration predicted by the twin (K2), from
+  // the announced duration and the restored outages.
+  predicted_until: string | null;
+  restored_at: string | null;
   buildings: number;
   residents: number;
   heated_residents: number;
@@ -195,4 +199,55 @@ export interface ChatTurn extends AssistantMessage {
   calls?: AssistantCall[];
   seconds?: number;
   error?: boolean;
+}
+
+// Expected accidents on one day (K4).
+export interface ForecastDay {
+  day: string;
+  temperature_c: number | null;
+  expected: number;
+}
+
+export interface Forecast {
+  made_at: string;
+  horizon_days: number;
+  days: ForecastDay[];
+  total: PlanEstimate;
+  last_week: number;
+  accidents_per_day: number;
+}
+
+// A slot for a planned repair (ФИ9), the mildest
+// working hours of its day.
+export interface RepairWindow {
+  starts_at: string;
+  ends_at: string;
+  temperature_c: number;
+  degree_hours: number;
+  heating_needed: boolean;
+  conflicts: string[];
+}
+
+export interface AddressOutage {
+  id: string;
+  kind: OutageKind;
+  state: OutageState;
+  starts_at: string | null;
+  expected_until: string | null;
+  predicted_until: string | null;
+}
+
+// A census address found by the address lookup.
+export interface Address {
+  id: number;
+  street: string | null;
+  number: string | null;
+  district: string | null;
+  residents: number | null;
+  heated_residents: number | null;
+  built_year: number | null;
+  longitude: number;
+  latitude: number;
+  outages: AddressOutage[];
+  risk_percentile: number | null;
 }

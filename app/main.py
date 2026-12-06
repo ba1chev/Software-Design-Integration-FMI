@@ -5,6 +5,7 @@ from fastapi import FastAPI
 
 from app.config import get_settings
 from db.db_builders import build_database
+from app.routers import addresses, export, forecast
 from app.routers import assistant, health, layers, models, plan, summary
 
 settings = get_settings()
@@ -31,6 +32,9 @@ app.include_router(layers.router, prefix="/api", tags=["layers"])
 app.include_router(summary.router, prefix="/api", tags=["summary"])
 app.include_router(models.router, prefix="/api", tags=["models"])
 app.include_router(plan.router, prefix="/api", tags=["plan"])
+app.include_router(forecast.router, prefix="/api", tags=["forecast"])
+app.include_router(addresses.router, prefix="/api", tags=["addresses"])
+app.include_router(export.router, prefix="/api", tags=["export"])
 app.include_router(assistant.router, prefix="/api", tags=["assistant"])
 app.include_router(health.router)
 

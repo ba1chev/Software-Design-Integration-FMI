@@ -57,6 +57,7 @@ class HarmoniseOutages(HarmoniseBase[
             "published_at": self._date(record.get("CreatedOn")),
             "first_seen_at": sighting.first_seen_at,
             "last_seen_at": sighting.last_seen_at,
+            "gone_at": sighting.gone_at,
             "geom": geom
         }
 

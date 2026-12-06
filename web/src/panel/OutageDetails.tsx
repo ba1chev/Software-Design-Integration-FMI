@@ -58,6 +58,15 @@ export default function OutageDetails({ outage, onClose }: OutageDetailsProps) {
             <span className="block text-xs">просрочено с {formatDuration(now - until)}</span>
           )}
         </dd>
+        {outage.predicted_until && (
+          <>
+            <dt className="text-slate-500">Прогноза на двойника</dt>
+            <dd className="text-right font-medium text-slate-800">
+              {formatDate(outage.predicted_until)}
+              <span className="block text-xs font-normal text-slate-500">К2 · по възстановените досега</span>
+            </dd>
+          </>
+        )}
       </dl>
 
       {outage.addresses && (

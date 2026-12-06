@@ -39,7 +39,10 @@ class AssistantTools:
             "get_risk": self.risk,
             "recommend_replacements": self.recommend,
             "simulate_scenario": self.simulate,
-            "get_model_quality": self.quality
+            "get_model_quality": self.quality,
+            "find_address": self.address,
+            "get_forecast": self.forecast,
+            "get_repair_windows": self.windows
         }
         if name not in tools:
             raise ValueError(f"unknown tool {name}")
@@ -199,6 +202,7 @@ class AssistantTools:
     def quality(self) -> Any:
         runs = {run["model"]: run["metrics"] for run in self._get("/api/models")}
         risk, plan = runs.get("risk", {}), runs.get("plan", {})
+        restoration, forecast = runs.get("restoration", {}), runs.get("forecast", {})
         return {
             "k3_risk": {
                 "meaning": "share of new accidents in the riskiest 20 % of cells",
@@ -211,7 +215,62 @@ class AssistantTools:
                 "meaning": "share of real resident-hours a plan would have avoided",
                 "results_by_budget_km": plan.get("budgets"),
                 "held_out_from": plan.get("cutoff")
+            },
+            "k2_restoration": {
+                "meaning": "error of the predicted restoration time vs the announced",
+                "target": 0.2,
+                "result": restoration.get("k2"),
+                "evaluated_outages": restoration.get("evaluated"),
+                "needed_outages": restoration.get("min_evaluated")
+            },
+            "k4_forecast": {
+                "meaning": "error of the 7-day accident count vs the last 7 days",
+                "target": 0.2,
+                "result": forecast.get("k4"),
+                "mae_model": forecast.get("mae_model"),
+                "mae_naive": forecast.get("mae_naive"),
+                "held_out_from": forecast.get("cutoff")
             }
+        }
+
+    def address(self, address: str) -> Any:
+        found = self._get("/api/addresses", {"q": address, "limit": 5})
+        keys = ("kind", "state", "starts_at", "expected_until", "predicted_until")
+        return {
+            "found": len(found),
+            "addresses": [
+                {
+                    "address": f"{row['street']} {row['number'] or ''}".strip(),
+                    "district": row["district"],
+                    "people_on_district_heating": row["heated_residents"],
+                    "outages_now": [
+                        {key: outage.get(key) for key in keys}
+                        for outage in row["outages"]
+                    ],
+                    "risk_percentile": row["risk_percentile"]
+                }
+                for row in found
+            ]
+        }
+
+    def forecast(self) -> Any:
+        forecast = self._get("/api/forecast")
+        return {
+            "days": forecast["days"],
+            "total": forecast["total"],
+            "last_7_days": forecast["last_week"],
+            "note": (
+                "expected accidents per day from the last 90 days and the cold effect "
+                "(an assumption); total with the 10-90 % band"
+            )
+        }
+
+    def windows(self, hours: int = 8, district: str | None = None) -> Any:
+        params = {"hours": hours} | ({"district": district} if district else {})
+        windows = self._get("/api/repair-windows", params)
+        return {
+            "note": "ranked by degree-hours below 18 °C; fewer means less missed heat",
+            "windows": windows
         }
 
     def _cell(self, cell: dict[str, Any]) -> dict[str, Any]:

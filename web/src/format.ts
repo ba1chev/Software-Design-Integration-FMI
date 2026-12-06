@@ -42,3 +42,26 @@ export function formatDuration(milliseconds: number): string {
   }
   return `${Math.floor(hours / 24)} д ${hours % 24} ч`;
 }
+
+// Census streets are upper case with their kind as
+// a prefix ("УЛ.БЕЛАСИЦА", "Ж.К.МЛАДОСТ 3"), and the
+// number of an estate address is a block.
+const STREET_PREFIXES: [string, string][] = [
+  ["УЛ.", "ул. "],
+  ["БУЛ.", "бул. "],
+  ["Ж.К.", "ж.к. "],
+  ["КВ.", "кв. "],
+  ["ПЛ.", "пл. "]
+];
+
+export function formatAddress(address: { street: string | null; number: string | null }): string {
+  const raw = address.street ?? "";
+  const [code, prefix] = STREET_PREFIXES.find(([code]) => raw.startsWith(code)) ?? ["", ""];
+  const name = raw
+    .slice(code.length)
+    .split(" ")
+    .map((word) => (/^[IVX]+$/.test(word) ? word : word.charAt(0) + word.slice(1).toLowerCase()))
+    .join(" ");
+  const number = address.number ? (prefix === "ж.к. " ? `, бл. ${address.number}` : ` ${address.number}`) : "";
+  return `${prefix}${name}${number}`.trim();
+}

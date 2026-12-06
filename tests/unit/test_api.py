@@ -4,15 +4,17 @@ from fastapi.testclient import TestClient
 from app.main import app
 from app.routers import assistant as assistant_router
 from app.routers import plan as plan_router
+from app.routers import export as export_router
+from app.routers import addresses as addresses_router
 from app.assistant import AssistantOutput
-from app.plan import PlanModel, PlanSimulator
+from app.plan import PlanModel, PlanRecommender, PlanSimulator
 
 
 @pytest.fixture
 def client(monkeypatch):
     # Without the lifespan, so no database is
     # needed; every route gets a dummy session.
-    for router in (plan_router,):
+    for router in (plan_router, export_router, addresses_router):
         app.dependency_overrides[router.database.get_session] = lambda: None
     yield TestClient(app)
     app.dependency_overrides.clear()
@@ -107,3 +109,33 @@ def test_assistant_reports_an_unreachable_model_as_503(client, monkeypatch):
     )
 
     assert response.status_code == 503
+
+
+@pytest.mark.parametrize("params", [{}, {"q": "а"}, {"q": "Беласица", "limit": 50}])
+def test_address_lookup_needs_a_query_of_two_letters(client, params):
+    assert client.get("/api/addresses", params=params).status_code == 422
+
+
+@pytest.mark.parametrize("hours", ["0", "11"])
+def test_repair_windows_reject_a_length_out_of_range(client, hours):
+    response = client.get("/api/repair-windows", params={"hours": hours})
+
+    assert response.status_code == 422
+
+
+def test_recommendations_export_as_a_csv_attachment(client, monkeypatch, plan_data,
+        impact):
+    class FakePlan:
+        def recommend(self, budget_km):
+            return PlanRecommender(PlanModel()).recommend(plan_data, impact, budget_km)
+
+    monkeypatch.setattr(export_router, "build_plan", lambda db: FakePlan())
+
+    response = client.get("/api/export/recommendations.csv", params={"budget_km": 1})
+
+    assert response.headers["content-type"].startswith("text/csv")
+    assert 'filename="recommendations-1km-' in response.headers["content-disposition"]
+    lines = response.text.lstrip("\ufeff").splitlines()
+    assert lines[0].startswith("plan,rank,id,district")
+    assert any(line.startswith("recommended,1,") for line in lines)
+    assert any(line.startswith("age,1,p1,Младост") for line in lines)

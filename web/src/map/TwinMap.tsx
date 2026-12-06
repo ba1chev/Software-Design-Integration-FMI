@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   Map,
+  Marker,
   NavigationControl,
   ScaleControl,
   type GeoJSONSource,
@@ -29,6 +30,8 @@ interface TwinMapProps {
   visible: Record<LayerGroup, boolean>;
   selection: Selection;
   onSelect: (selection: Selection) => void;
+  // Address picked in the address lookup.
+  place: { longitude: number; latitude: number } | null;
 }
 
 const EMPTY: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
@@ -41,7 +44,7 @@ const FIT_PADDING = 80;
 const PANEL_PADDING = { top: 0, bottom: 0, left: 420, right: 0 };
 
 export default function TwinMap(props: TwinMapProps) {
-  const { outages, districts, network, risk, plan, visible, selection, onSelect } = props;
+  const { outages, districts, network, risk, plan, visible, selection, onSelect, place } = props;
   const container = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<Map | null>(null);
   const onSelectRef = useRef(onSelect);
@@ -135,6 +138,21 @@ export default function TwinMap(props: TwinMapProps) {
       map.fitBounds(bounds, { padding: FIT_PADDING, maxZoom: kind === "outage" ? 16 : 14.5 });
     }
   }, [map, kind, id]);
+
+  // The picked address gets a pin and the map
+  // flies to it, close enough to see the street.
+  const longitude = place?.longitude;
+  const latitude = place?.latitude;
+  useEffect(() => {
+    if (!map || longitude === undefined || latitude === undefined) {
+      return;
+    }
+    const marker = new Marker({ color: "#b91c1c" }).setLngLat([longitude, latitude]).addTo(map);
+    map.flyTo({ center: [longitude, latitude], zoom: 16 });
+    return () => {
+      marker.remove();
+    };
+  }, [map, longitude, latitude]);
 
   // MapLibre makes its container relative, so the
   // absolute positioning lives on a wrapper.

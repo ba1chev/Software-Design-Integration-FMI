@@ -131,3 +131,46 @@ ACCIDENTS_QUERY = """
         WHERE kind = 'accident' AND geom IS NOT NULL
     ) o
 """
+
+# Repair windows (ФИ9): a planned repair cuts the
+# heating, so it should fall on the mildest working
+# hours of the coming days. The need for heat is
+# counted in degree-hours below the base of 18 °C,
+# and above a daily mean of 12 °C the heating is
+# not on at all (the end of the heating season).
+HEATING_BASE_C = 18.0
+HEATING_LIMIT_C = 12.0
+WORK_START_HOUR = 8
+WORK_END_HOUR = 18
+WINDOW_DAYS = 7
+
+# Local calendar of the working hours, of the
+# forecast days and of the accident counts.
+TIMEZONE = "Europe/Sofia"
+WINDOWS_SHOWN = 5
+
+# Hourly temperature forecast from now on.
+FORECAST_HOURS_QUERY = """
+    SELECT hour, temperature_c
+    FROM weather_hours
+    WHERE hour >= date_trunc('hour', now())
+        AND hour < now() + make_interval(days => :days)
+        AND temperature_c IS NOT NULL
+    ORDER BY hour
+"""
+
+# Planned repairs on the map, in one district when
+# a name is given: a window on top of one cuts the
+# heating twice or needs crews that are busy.
+DISTRICT_OUTAGES_QUERY = """
+    SELECT
+        s.id, s.kind,
+        COALESCE(s.starts_at, s.first_seen_at) AS starts_at,
+        s.expected_until
+    FROM outage_status s
+    WHERE s.state = ANY(:states) AND s.geom IS NOT NULL AND s.kind = 'repairs'
+        AND (CAST(:district AS text) IS NULL OR EXISTS (
+            SELECT 1 FROM districts d
+            WHERE d.name = :district AND ST_Intersects(d.geom, s.geom)
+        ))
+"""

@@ -176,3 +176,69 @@ MODELS_QUERY = """
     FROM model_runs
     ORDER BY model, trained_at DESC
 """
+
+# Outages in the given states as plain rows for
+# the CSV export, without the geometry.
+OUTAGE_ROWS_QUERY = """
+    SELECT
+        s.id, s.kind, s.state, s.region, s.name, s.starts_at, s.expected_until,
+        s.predicted_until, s.restored_at, s.buildings, s.residents,
+        s.heated_residents, s.addresses
+    FROM outage_status s
+    WHERE s.state = ANY(:states)
+    ORDER BY s.starts_at DESC NULLS LAST
+"""
+
+# Words of an address that only say what kind of
+# place it is, so a search ignores them.
+ADDRESS_STOP_WORDS = frozenset({
+    "УЛ", "УЛИЦА", "БУЛ", "БУЛЕВАРД", "Ж", "К", "ЖК", "КВ", "ПЛ", "БЛ", "БЛОК",
+    "NO", "НО", "ГР", "СОФИЯ"
+})
+
+# Addresses found by a search.
+ADDRESSES_SHOWN = 10
+
+# Census addresses matched by the search, exact
+# numbers and buildings on district heating first,
+# with the outages on the map that cover them and
+# the risk of their cell. The conditions are added by the
+# search from fixed templates.
+ADDRESSES_QUERY = """
+    WITH found AS (
+        SELECT a.*, ({number_match}) AS exact
+        FROM addresses a
+        WHERE ({number_match}) OR ({street_match})
+        ORDER BY
+            exact DESC, COALESCE(a.heated_dwellings, 0) > 0 DESC, a.street,
+            length(a.number), a.number
+        LIMIT :limit
+    )
+    SELECT
+        f.id, f.street, f.number, d.name AS district, f.residents,
+        round(
+            f.residents * COALESCE(f.heated_dwellings, 0)::float
+            / NULLIF(f.dwellings, 0)
+        )::int AS heated_residents,
+        f.built_year,
+        ST_X(f.geom) AS longitude, ST_Y(f.geom) AS latitude,
+        COALESCE((
+            SELECT jsonb_agg(jsonb_build_object(
+                'id', s.id, 'kind', s.kind, 'state', s.state,
+                'starts_at', s.starts_at, 'expected_until', s.expected_until,
+                'predicted_until', s.predicted_until
+            ) ORDER BY s.starts_at)
+            FROM outage_status s
+            WHERE s.state = ANY(:states) AND ST_Contains(s.geom, f.geom)
+        ), '[]'::jsonb) AS outages,
+        (
+            SELECT r.percentile FROM risk_cells c
+            JOIN risk_scores r ON r.cell_id = c.id
+            WHERE ST_Contains(c.geom, f.geom) LIMIT 1
+        ) AS risk_percentile
+    FROM found f
+    LEFT JOIN districts d ON d.code = f.district_code
+    ORDER BY
+        f.exact DESC, COALESCE(f.heated_dwellings, 0) > 0 DESC, f.street,
+        length(f.number), f.number
+"""

@@ -31,4 +31,7 @@ class Outage(Base):
     published_at = Column(DateTime(timezone=True), nullable=True)
     first_seen_at = Column(DateTime(timezone=True), nullable=False)
     last_seen_at = Column(DateTime(timezone=True), nullable=False, index=True)
+    # First poll without the record: the heating was
+    # back between the last sighting and this poll.
+    gone_at = Column(DateTime(timezone=True), nullable=True)
     geom = Column(Geometry("MULTIPOLYGON", srid=SRID), nullable=True)

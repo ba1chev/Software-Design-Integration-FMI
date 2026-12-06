@@ -20,3 +20,17 @@ body {
 .maplibregl-ctrl-group {
   @apply rounded-xl! shadow-md! border-0!;
 }
+
+/* The report is printed alone, on white, over as
+   many pages as it needs. */
+@media print {
+  html,
+  body,
+  #root {
+    height: auto;
+  }
+
+  body {
+    @apply bg-white;
+  }
+}

@@ -1,6 +1,9 @@
 import type { ModelRun, PlanBacktest, PlanRecommendation } from "../api/types";
 import { formatCompact, formatNumber, formatPercent } from "../format";
 import { FEATURE_LABELS, PIPE_LABELS, PLAN_COLORS } from "../labels";
+import { exports } from "../api/client";
+import ExportLink from "./ExportLink";
+import RepairWindows from "./RepairWindows";
 import ScenarioCard from "./ScenarioCard";
 
 interface PlanPanelProps {
@@ -9,6 +12,7 @@ interface PlanPanelProps {
   recommendation: PlanRecommendation | null;
   loading: boolean;
   models: ModelRun[] | null;
+  districts: string[];
   selectedId: string | null;
   onSelect: (id: string) => void;
 }
@@ -16,7 +20,7 @@ interface PlanPanelProps {
 const MAX_BUDGET_KM = 30;
 
 export default function PlanPanel(props: PlanPanelProps) {
-  const { budgetKm, onBudget, recommendation, loading, models, selectedId, onSelect } = props;
+  const { budgetKm, onBudget, recommendation, loading, models, districts, selectedId, onSelect } = props;
   const run = models?.find((item) => item.model === "plan");
   const backtest = run?.metrics.budgets as Record<string, PlanBacktest> | undefined;
   const cutoff = run?.metrics.cutoff?.split("-").reverse().slice(0, 2).join(".");
@@ -57,13 +61,18 @@ export default function PlanPanel(props: PlanPanelProps) {
 
       <ScenarioCard recommendation={recommendation} />
 
+      <RepairWindows districts={districts} />
+
       {recommendation && (
         <section className="py-3">
           <div className="flex items-baseline justify-between px-4 pb-1">
             <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
               Препоръчани участъци
             </h2>
-            <span className="text-xs text-slate-400">жители-часове / год.</span>
+            <span className="flex items-center gap-2 text-xs text-slate-400">
+              <ExportLink href={exports.recommendations(budgetKm)}>CSV</ExportLink>
+              жители-часове / год.
+            </span>
           </div>
           <ol>
             {recommendation.recommended.map((piece, index) => {

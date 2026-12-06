@@ -47,7 +47,9 @@ SYSTEM_PROMPT = """\
 не добавяй догадки като възраст на тръбите или поддръжка.
 - Преди отговор извикай нужните инструменти. За въпрос за риск ползвай get_risk, \
 за подмяна recommend_replacements, за „какво ако“ simulate_scenario, за текущото \
-състояние get_summary и list_outages.
+състояние get_summary и list_outages, за конкретен адрес find_address, за броя \
+аварии през следващите дни get_forecast, за кога да е планиран ремонт \
+get_repair_windows.
 - Не събирай и не смятай числа сам; цитирай готовите суми и стойности от \
 инструментите (напр. by_district, avoided_k1_per_year).
 - Пиши числата по български: интервал за хилядите и запетая за десетичните \
@@ -186,10 +188,64 @@ TOOLS = [
         "function": {
             "name": "get_model_quality",
             "description": (
-                "How good the models are on held-out data: K3 of the risk model and "
-                "the K1 backtest of the recommendations, each against its baselines."
+                "How good the models are on held-out data: K3 of the risk model, the "
+                "K1 backtest of the recommendations, K2 of the restoration times and "
+                "K4 of the accident forecast, each against its baseline."
             ),
             "parameters": {"type": "object", "properties": {}}
+        }
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "find_address",
+            "description": (
+                "Looks up an address (street and number, or estate and block) and "
+                "tells whether an outage covers it now, with the announced and the "
+                "predicted restoration, and the risk of its area."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "address": {
+                        "type": "string",
+                        "description": "e.g. ул. Беласица 5 or Младост 3 бл. 351"
+                    }
+                },
+                "required": ["address"]
+            }
+        }
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "get_forecast",
+            "description": (
+                "Expected accidents on each of the next seven days from the recent "
+                "level and the temperature forecast, with the band of the total."
+            ),
+            "parameters": {"type": "object", "properties": {}}
+        }
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "get_repair_windows",
+            "description": (
+                "Best working-hour slots of the next seven days for a planned repair: "
+                "the mildest hours, with the outages already on the map at that time."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "hours": {
+                        "type": "integer", "description": "length in hours, default 8"
+                    },
+                    "district": {
+                        "type": "string", "description": "district, e.g. Младост"
+                    }
+                }
+            }
         }
     }
 ]

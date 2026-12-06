@@ -31,6 +31,15 @@ PLAN = {
     ]
 }
 
+ADDRESSES = [{
+    "street": "УЛ.БЕЛАСИЦА", "number": "5", "district": "Люлин", "heated_residents": 40,
+    "risk_percentile": 91.0, "outages": [{
+        "id": "z1", "kind": "no_heat_supply_zone", "state": "active",
+        "starts_at": "2026-12-06T06:00:00Z", "expected_until": "2026-12-06T18:00:00Z",
+        "predicted_until": "2026-12-06T20:00:00Z"
+    }]
+}]
+
 
 def api(seen: list[httpx.Request] | None = None) -> httpx.Client:
     def handler(request: httpx.Request) -> httpx.Response:
@@ -40,6 +49,10 @@ def api(seen: list[httpx.Request] | None = None) -> httpx.Client:
             return httpx.Response(200, json=OUTAGES)
         if request.url.path == "/api/recommendations":
             return httpx.Response(200, json=PLAN)
+        if request.url.path == "/api/addresses":
+            return httpx.Response(200, json=ADDRESSES)
+        if request.url.path == "/api/repair-windows":
+            return httpx.Response(200, json=[{"starts_at": "x", "degree_hours": 10}])
         if request.url.path == "/api/scenarios":
             return httpx.Response(200, json={
                 "base": {"k1": 1}, "result": {"k1": 2}, "replaced_km": 0.9,
@@ -223,3 +236,24 @@ def test_bedrock_explains_missing_credentials(monkeypatch, tmp_path):
     # the builder passes AWS_REGION in explicitly.
     monkeypatch.setenv("AWS_DEFAULT_REGION", "eu-central-1")
     assert assistant.problem() is None
+
+
+def test_address_tool_says_whether_an_outage_covers_the_address():
+    seen: list[httpx.Request] = []
+
+    result = AssistantTools(api(seen)).run("find_address", {"address": "Беласица 5"})
+
+    assert seen[-1].url.params["q"] == "Беласица 5"
+    assert result["addresses"][0]["address"] == "УЛ.БЕЛАСИЦА 5"
+    assert result["addresses"][0]["outages_now"][0]["predicted_until"].endswith("20:00:00Z")
+
+
+def test_repair_window_tool_passes_the_district_only_when_given():
+    seen: list[httpx.Request] = []
+    tools = AssistantTools(api(seen))
+
+    tools.run("get_repair_windows", {"hours": 4})
+    tools.run("get_repair_windows", {"district": "Младост"})
+
+    assert dict(seen[0].url.params) == {"hours": "4"}
+    assert dict(seen[1].url.params) == {"hours": "8", "district": "Младост"}

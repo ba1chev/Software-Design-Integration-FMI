@@ -1,9 +1,10 @@
 import { useState } from "react";
 
-import { api } from "../api/client";
+import { api, downloadScenario } from "../api/client";
 import type { PlanEstimate, PlanRecommendation, PlanScenario } from "../api/types";
 import { formatCompact, formatNumber, formatPercent } from "../format";
 import { useQuery } from "../hooks/useQuery";
+import ExportLink from "./ExportLink";
 
 const HORIZONS = [7, 30, 90];
 
@@ -24,7 +25,10 @@ export default function ScenarioCard({ recommendation }: { recommendation: PlanR
 
   return (
     <section className="space-y-3 px-4 py-3">
-      <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-500">What-if сценарий</h2>
+      <div className="flex items-center justify-between">
+        <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-500">What-if сценарий</h2>
+        {result && <ExportLink onClick={() => void downloadScenario(scenario)}>CSV</ExportLink>}
+      </div>
 
       <div className="space-y-2 text-sm">
         <label className="flex items-center gap-2">

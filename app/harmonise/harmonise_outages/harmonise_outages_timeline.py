@@ -22,6 +22,7 @@ class HarmoniseOutagesTimeline:
         first_seen: dict[str, datetime] = {}
         last_seen: dict[str, datetime] = {}
         latest: dict[str, dict[str, Any]] = {}
+        gone: dict[str, datetime] = {}
         records: list[dict[str, Any]] = []
         current = None
         skipped = 0
@@ -43,16 +44,24 @@ class HarmoniseOutagesTimeline:
                 current = digest
 
             polled_at = datetime.fromisoformat(poll["polled_at"])
+            keys = set()
             for record in records:
                 key = str(record[ID_FIELD])
                 first_seen.setdefault(key, polled_at)
                 last_seen[key] = polled_at
                 latest[key] = record
+                keys.add(key)
+            # A record that comes back was not restored;
+            # the first poll without it is kept only once.
+            for key in latest.keys() - keys:
+                gone.setdefault(key, polled_at)
+            for key in keys:
+                gone.pop(key, None)
 
         sightings = [
             HarmoniseOutagesSighting(
                 record=latest[key], first_seen_at=first_seen[key],
-                last_seen_at=last_seen[key]
+                last_seen_at=last_seen[key], gone_at=gone.get(key)
             )
             for key in latest
         ]

@@ -4,14 +4,15 @@ from sqlalchemy.orm import Session
 from app.twin.twin_state import TwinState
 from app.twin.twin_config import DISTRICT_SIMPLIFY, DISTRICTS_QUERY, GEOJSON_PRECISION
 from app.twin.twin_config import HEATLESS_STATES, NETWORK_QUERY, OUTAGES_QUERY
-from app.twin.twin_config import RISK_QUERY
+from app.twin.twin_config import OUTAGE_ROWS_QUERY, RISK_QUERY
 
 
 class TwinLayers:
     """Builds the map layers of the twin as GeoJSON text directly in PostGIS: the
     outages in the requested states, the districts with the people without heating,
     the pipes of the network and the risk cells. The text is passed to the client
-    unchanged, so large layers are never parsed and serialized again in Python."""
+    unchanged, so large layers are never parsed and serialized again in Python;
+    the outages also come as plain rows for the CSV export."""
 
     def __init__(self, session: Session) -> None:
         self._session = session
@@ -19,6 +20,11 @@ class TwinLayers:
     def outages(self, states: list[TwinState]) -> str:
         params = {"states": [str(state) for state in states]}
         return self._geojson(OUTAGES_QUERY, params)
+
+    def outage_rows(self, states: list[TwinState]) -> list[dict]:
+        params = {"states": [str(state) for state in states]}
+        rows = self._session.execute(text(OUTAGE_ROWS_QUERY), params).mappings()
+        return [dict(row) for row in rows]
 
     def districts(self) -> str:
         params = {

@@ -93,3 +93,21 @@ def test_records_become_outage_rows_with_kinds_dates_and_zones(tmp_path):
     assert rows["r1"]["starts_at"] == datetime.fromisoformat("2026-12-05T06:00:00+00:00")
     assert rows["r1"]["geom"] is not None
     assert rows["u1"]["kind"] == "unknown" and rows["u1"]["geom"] is None
+
+
+def test_timeline_keeps_the_first_poll_without_a_record(tmp_path):
+    a, b = {"ContentItemId": "a"}, {"ContentItemId": "b"}
+    write_polls(tmp_path, [
+        {"polled_at": at(1), "sha256": "h1", "snapshot": "s/1.json"},
+        {"polled_at": at(2), "sha256": "h2", "snapshot": "s/2.json"},
+        {"polled_at": at(3), "sha256": "h2", "snapshot": None},
+        # b comes back: it was not restored at 02:00.
+        {"polled_at": at(4), "sha256": "h1", "snapshot": None},
+        {"polled_at": at(5), "sha256": "h3", "snapshot": "s/3.json"}
+    ], {"s/1.json": [a, b], "s/2.json": [a], "s/3.json": [b]})
+
+    sightings, _ = HarmoniseOutagesTimeline().build((tmp_path,))
+
+    seen = {s.record["ContentItemId"]: s for s in sightings}
+    assert seen["a"].gone_at.hour == 5
+    assert seen["b"].gone_at is None
