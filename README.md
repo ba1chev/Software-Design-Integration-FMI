@@ -9,7 +9,7 @@ team 22. The homeworks are in [`docs/`](docs/), the prototype in `app/` and
 **Monitoring.** The live counter of people without heating, the outages on the
 map with the network and the districts, and the freshness of the data.
 
-![Monitoring](docs/screenshots/monitor.jpg)
+![Monitoring](docs/screenshots/monitor.png)
 
 **AI assistant.** Claude Sonnet 5.5 on Amazon Bedrock, asked: *"It is getting
 colder, down to −12 °C for longer. Compare in a table over 30 days: no
@@ -18,22 +18,22 @@ propose to management and why? Also add the best 8-hour window for a planned
 repair in Mladost."* It runs the scenarios and the repair windows through the
 Twin API and answers with a table, a recommendation and its caveats.
 
-![AI assistant](docs/screenshots/assistant.jpg)
+![AI assistant](docs/screenshots/assistant.png)
 
 **What-if scenarios.** The risk layer and the replacement plan, with a cold snap
 of −10 °C over 30 days compared against the plan.
 
-![What-if scenarios](docs/screenshots/scenarios.jpg)
+![What-if scenarios](docs/screenshots/scenarios.png)
 
 **Address lookup.** "Does my address have heating?": the outage that covers the
 building, when the heating is expected back and the risk of its cell.
 
-![Address lookup](docs/screenshots/address.jpg)
+![Address lookup](docs/screenshots/address.png)
 
 **Replay.** The last 7 days on the map, frame by frame, with the people without
 heating and the accidents at each moment.
 
-![Replay](docs/screenshots/replay.jpg)
+![Replay](docs/screenshots/replay.png)
 
 ## Quick start
 
