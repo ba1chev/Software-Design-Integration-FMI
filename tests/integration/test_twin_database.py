@@ -1,10 +1,12 @@
 import json
+from datetime import timedelta
 
 from sqlalchemy import text
 
 from app.twin import TwinState
 from app.harmonise import HarmoniseWriter
 from db.db_models import Outage
+from tests.integration.conftest import square
 from app.twin.twin_builders import build_twin_layers, build_twin_summary
 
 
@@ -83,5 +85,27 @@ def test_layers_of_an_empty_twin_are_empty_collections(session):
     layers = build_twin_layers(session)
 
     for layer in (layers.districts(), layers.network(), layers.risk(),
-            layers.outages([TwinState.ACTIVE])):
+            layers.outages([TwinState.ACTIVE]), layers.timeline(7)):
         assert json.loads(layer)["features"] == []
+
+
+def test_timeline_replays_the_outages_of_the_last_days(session, city):
+    # An accident restored three weeks ago is
+    # outside the default week.
+    HarmoniseWriter(session).upsert(Outage, [{
+        "id": "old", "kind": "accident", "starts_at": city - timedelta(days=22),
+        "expected_until": city - timedelta(days=21),
+        "first_seen_at": city - timedelta(days=22),
+        "last_seen_at": city - timedelta(days=21), "geom": square(23.30, 42.68)
+    }])
+    layers = build_twin_layers(session)
+
+    week = json.loads(layers.timeline(7))
+    spans = {feature["id"]: feature["properties"] for feature in week["features"]}
+    # Published outages have not started, and the
+    # current ones last until the last poll.
+    assert set(spans) == {"active", "overdue", "restored"}
+    assert spans["active"]["ends_at"] is None
+    assert spans["restored"]["ends_at"] is not None
+    assert week["to"] is not None
+    assert "old" in {feature["id"] for feature in json.loads(layers.timeline(30))["features"]}

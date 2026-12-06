@@ -6,6 +6,7 @@ from app.routers import assistant as assistant_router
 from app.routers import plan as plan_router
 from app.routers import export as export_router
 from app.routers import addresses as addresses_router
+from app.routers import layers as layers_router
 from app.assistant import AssistantOutput
 from app.plan import PlanModel, PlanRecommender, PlanSimulator
 
@@ -14,7 +15,7 @@ from app.plan import PlanModel, PlanRecommender, PlanSimulator
 def client(monkeypatch):
     # Without the lifespan, so no database is
     # needed; every route gets a dummy session.
-    for router in (plan_router, export_router, addresses_router):
+    for router in (plan_router, export_router, addresses_router, layers_router):
         app.dependency_overrides[router.database.get_session] = lambda: None
     yield TestClient(app)
     app.dependency_overrides.clear()
@@ -139,3 +140,8 @@ def test_recommendations_export_as_a_csv_attachment(client, monkeypatch, plan_da
     assert lines[0].startswith("plan,rank,id,district")
     assert any(line.startswith("recommended,1,") for line in lines)
     assert any(line.startswith("age,1,p1,Младост") for line in lines)
+
+
+@pytest.mark.parametrize("days", [0, 31])
+def test_timeline_rejects_a_window_out_of_range(client, days):
+    assert client.get("/api/timeline", params={"days": days}).status_code == 422

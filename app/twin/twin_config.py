@@ -31,6 +31,47 @@ OUTAGES_QUERY = """
     WHERE s.state = ANY(:states) AND s.geom IS NOT NULL
 """
 
+# Days of history replayed on the map by default,
+# and the most the timeline can ask for.
+TIMELINE_DAYS = 7
+TIMELINE_MAX_DAYS = 30
+
+# Outages that left people without heating in the
+# days before the last poll, for the replay on the
+# map. A current outage lasts until the last poll
+# (ends_at is null), a restored one until it left
+# the site, or its last sighting when that is not
+# known. The window is in the collection, so the
+# replay follows the data, not the clock.
+TIMELINE_QUERY = """
+    WITH last_poll AS (SELECT max(last_seen_at) AS at FROM outages),
+    spans AS (
+        SELECT s.id, s.kind, COALESCE(s.name, s.region) AS name,
+            s.heated_residents, s.geom,
+            COALESCE(s.starts_at, s.first_seen_at) AS starts_at,
+            CASE WHEN s.state = 'restored'
+                THEN COALESCE(s.restored_at, s.last_seen_at) END AS ends_at
+        FROM outage_status s
+        WHERE s.state <> 'published' AND s.geom IS NOT NULL
+    )
+    SELECT jsonb_build_object(
+        'type', 'FeatureCollection',
+        'from', last_poll.at - make_interval(days => :days),
+        'to', last_poll.at,
+        'features', COALESCE(jsonb_agg(jsonb_build_object(
+            'type', 'Feature',
+            'id', spans.id,
+            'geometry', ST_AsGeoJSON(spans.geom, :precision)::jsonb,
+            'properties', to_jsonb(spans) - 'geom'
+        ) ORDER BY spans.starts_at) FILTER (WHERE spans.id IS NOT NULL), '[]'::jsonb)
+    )::text
+    FROM last_poll
+    LEFT JOIN spans ON spans.starts_at < last_poll.at
+        AND COALESCE(spans.ends_at, last_poll.at)
+            > last_poll.at - make_interval(days => :days)
+    GROUP BY last_poll.at
+"""
+
 # Addresses inside a heatless outage, counted once
 # even when outage zones overlap. The join starts
 # from the few outages, so it uses the spatial
