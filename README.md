@@ -175,6 +175,24 @@ Wayback ───┴─► harmonise_job (collect step) ──► data/raw/... �
 | `plan_pieces` | network segments cut at the cell borders | 631 |
 | `model_runs` | every run of the models with its evaluation | grows |
 
+## Tests
+
+Unit tests cover the toplo.bg parser and collector, the timeline of the outages,
+the risk features and K3, the planning model, the knapsack and the simulator, the
+assistant tools and both tool loops with fake models, and the validation of the
+API. Integration tests run the views, the upserts and the map layers on a real
+PostGIS and are skipped without `TEST_DATABASE_URL`. CI
+([`.github/workflows/ci.yaml`](.github/workflows/ci.yaml)) runs both, `ruff check`
+and the build of the web UI on every push.
+
+```bash
+.venv/bin/pip install -r requirements-dev.txt
+.venv/bin/python -m pytest                 # unit tests; integration tests are skipped
+docker run --rm -d --name twin-test-db -p 127.0.0.1:5434:5432 \
+  -e POSTGRES_USER=twin -e POSTGRES_PASSWORD=twin -e POSTGRES_DB=twin imresamu/postgis:17-3.5
+TEST_DATABASE_URL=postgresql+psycopg://twin:twin@127.0.0.1:5434/twin .venv/bin/python -m pytest
+```
+
 ## Code conventions
 
 The code follows the conventions of the awsatlas project: one class per file, frozen

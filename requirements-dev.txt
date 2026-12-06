@@ -1,0 +1,5 @@
+# Test and tooling packages, on top of the
+# packages of the twin; not in the images.
+-r requirements.txt
+pytest==9.2.0
+ruff==0.17.6
