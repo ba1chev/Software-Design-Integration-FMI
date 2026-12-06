@@ -37,6 +37,9 @@
 \usepackage{fancyvrb}
 \usepackage{tikz}
 \usetikzlibrary{positioning,arrows.meta,fit,calc}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\pgfkeys{/pgf/number format/.cd, use comma, 1000 sep={\,}}
 \usepackage[hidelinks]{hyperref}
 
 \captionsetup{font=small,labelfont=bf}
@@ -56,6 +59,14 @@
 \definecolor{boxfill}{HTML}{F7E39A}
 \definecolor{boxdraw}{HTML}{8C7520}
 \definecolor{sidefill}{HTML}{EFEFEF}
+\definecolor{chartmain}{HTML}{F2D46B}
+\definecolor{chartlight}{HTML}{FFF3B0}
+\definecolor{chartgrey}{HTML}{D9D9D9}
+\tikzset{
+  ent/.style={draw=boxdraw, fill=boxfill, rounded corners=2pt, font=\scriptsize, align=center, minimum width=2.7cm, minimum height=0.62cm, inner sep=2pt},
+  flow/.style={-{Stealth[length=1.7mm]}, draw=black!65, thick},
+  note/.style={font=\scriptsize, align=center, text=black!80, fill=white, inner sep=1pt}
+}
 
 \begin{document}
 
@@ -457,7 +468,34 @@ GeoJSON през API & еднократно, при нова версия \\
 \subsection{Обекти и връзки}
 
 Цифровият модел описва мрежата и всичко, което я засяга, като обекти с
-геометрия, свойства, връзки и състояние във времето:
+геометрия, свойства, връзки и състояние във времето (фиг.~\ref{fig:entities}):
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[rel/.style={-{Stealth[length=1.6mm]}, draw=black!60}]
+\node[ent] (weather) at (-6.3,0) {Метеочас};
+\node[ent] (outage) at (-2.1,0) {Прекъсване};
+\node[ent] (address) at (2.1,0) {Адрес};
+\node[ent] (district) at (6.3,0) {Район};
+\node[ent] (run) at (-6.3,-1.6) {Изпълнение на модел};
+\node[ent] (score) at (-2.1,-1.6) {Оценка на риска};
+\node[ent] (cell) at (2.1,-1.6) {Клетка 500~м};
+\node[ent] (piece) at (2.1,-3.2) {Участък за подмяна};
+\node[ent] (segment) at (6.3,-3.2) {Участък от мрежата};
+\draw[rel, dashed] (weather) -- node[note, above=1pt]{контекст} (outage);
+\draw[rel] (outage) -- node[note, above=1pt]{съдържа} (address);
+\draw[rel] (address) -- node[note, above=1pt]{в} (district);
+\draw[rel] (outage.south east) -- node[note, sloped, above=1pt]{попада в} (cell.north west);
+\draw[rel] (address) -- node[note, right=1pt]{в} (cell);
+\draw[rel] (score) -- node[note, above=1pt]{за} (cell);
+\draw[rel] (score) -- node[note, above=1pt]{от} (run);
+\draw[rel] (piece) -- node[note, right=1pt]{в} (cell);
+\draw[rel] (segment) -- node[note, above=1pt]{нарязан на} (piece);
+\end{tikzpicture}
+\caption{Обектите на цифровия модел и връзките им; пунктирът е времеви, останалите
+връзки са пространствени.}
+\label{fig:entities}
+\end{figure}
 
 {\small
 \begin{xltabular}{\textwidth}{@{}P{2.5cm}P{4.6cm}L@{}}
@@ -509,14 +547,28 @@ GeoJSON през API & еднократно, при нова версия \\
 
 Сайтът не пази история: премахва записа, щом топлоподаването е възстановено.
 Затова първото и последното четене, в които е видян записът, дават жизнения му
-цикъл. Изгледът \texttt{outage\_status} определя състоянието при всяко запитване:
+цикъл. Изгледът \texttt{outage\_status} определя състоянието при всяко запитване
+(фиг.~\ref{fig:states}): \emph{публикувано} преди обявеното начало, \emph{активно}
+до обявеното възстановяване, \emph{просрочено} след него, ако записът още е на
+картата, и \emph{възстановено}, когато последното четене вече не го съдържа.
 
-\begin{itemize}
-  \item \emph{публикувано}, преди обявеното начало;
-  \item \emph{активно}, след началото и до обявеното възстановяване;
-  \item \emph{просрочено}, след обявеното възстановяване, ако записът още е на картата;
-  \item \emph{възстановено}, когато последното четене вече не го съдържа.
-\end{itemize}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[st/.style={ent, rounded corners=7pt, font=\small, minimum width=2.3cm, minimum height=0.75cm}]
+\node[circle, fill=black!70, inner sep=2.2pt] (start) at (0,0) {};
+\node[st] (p) at (2.1,0) {публикувано};
+\node[st] (a) at (6.2,0) {активно};
+\node[st] (o) at (10.3,0) {просрочено};
+\node[st] (r) at (14.4,0) {възстановено};
+\draw[flow] (start) -- (p);
+\draw[flow] (p) -- node[note, above=1pt]{началото} (a);
+\draw[flow] (a) -- node[note, above=1pt]{срокът изтича} (o);
+\draw[flow] (o) -- node[note, above=1pt]{няма го} (r);
+\draw[flow] (a.south) to[out=-20, in=-160] node[note, below=1pt]{няма го в последното четене} (r.south);
+\end{tikzpicture}
+\caption{Състояния на прекъсване. Точката е първото четене, в което е видян записът.}
+\label{fig:states}
+\end{figure}
 
 Засегнатите жители са сборът по адресите в зоната на прекъсването (пространствено
 сечение по индекса на адресите), като всеки адрес се брои веднъж дори при
@@ -585,20 +637,43 @@ CC-BY 4.0.
 
 \textbf{Оценка.} Моделът е обучен само на периодите до 01.09.2026~г. и оценен на
 авариите след тази дата. К3 е делът от тези аварии, започнали в най-рисковите
-20\% от клетките:
+20\% от клетките (фиг.~\ref{fig:evaluation}, вляво). Случайно класиране дава
+20\%.
 
-\begin{center}\small
-\begin{tabular}{@{}lr@{}}
-\toprule
-\textbf{Класиране} & \textbf{К3} \\
-\midrule
-Модел на риска & 87\% \\
-Само история (аварии в клетката и около нея, с намаляващо тегло) & 89\% \\
-Само брой жилища на топлофикация & 48\% \\
-Само възраст на сградите & 13\% \\
-\bottomrule
-\end{tabular}
-\end{center}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  name=k3, xbar, width=7.4cm, height=4.3cm, bar width=8pt, bar shift=0pt,
+  xmin=0, xmax=100, ymin=0.4, ymax=4.6, ytick={1,2,3,4},
+  yticklabels={Възраст на сградите, Жилища на топлофикация, Само история, Модел на риска},
+  xlabel={К3, \%}, title={К3 на отложения прозорец}, title style={font=\small\bfseries},
+  tick label style={font=\scriptsize}, label style={font=\scriptsize},
+  axis x line*=bottom, axis y line*=left, nodes near coords={\pgfmathprintnumber\pgfplotspointmeta\%},
+  nodes near coords style={font=\scriptsize}, point meta=x]
+\addplot[draw=boxdraw, fill=chartgrey] coordinates {(13,1) (48,2)};
+\addplot[draw=boxdraw, fill=chartlight] coordinates {(89,3)};
+\addplot[draw=boxdraw, fill=chartmain] coordinates {(87,4)};
+\end{axis}
+\begin{axis}[
+  at={(k3.east)}, anchor=west, xshift=1.6cm,
+  ybar, width=7.6cm, height=4.3cm, bar width=7pt, ymin=0, ymax=19,
+  xtick={1,2,3}, xticklabels={5~км, 10~км, 20~км}, enlarge x limits=0.25,
+  ylabel={избегнат К1, \%}, title={Backtest на К1 по бюджет}, title style={font=\small\bfseries},
+  tick label style={font=\scriptsize}, label style={font=\scriptsize},
+  axis x line*=bottom, axis y line*=left,
+  legend columns=3, legend style={font=\scriptsize, draw=none, at={(0.5,-0.3)}, anchor=north, /tikz/every even column/.append style={column sep=4pt}},
+  nodes near coords, nodes near coords style={font=\tiny}]
+\addplot[draw=boxdraw, fill=chartmain] coordinates {(1,4.1) (2,10.8) (3,16.1)};
+\addplot[draw=boxdraw, fill=chartlight] coordinates {(1,2.0) (2,5.8) (3,14.6)};
+\addplot[draw=boxdraw, fill=chartgrey] coordinates {(1,0) (2,0) (3,1.3)};
+\legend{Препоръка, Само история, Само възраст}
+\end{axis}
+\end{tikzpicture}
+\caption{Оценка на данни, които моделите не са виждали. Вляво: делът на новите аварии в
+най-рисковите 20\% клетки (цел: 50\%; случайно класиране: 20\%). Вдясно: делът от реалния К1, избегнат от плана при всеки бюджет.}
+\label{fig:evaluation}
+\end{figure}
 
 Целта от 50\% е надмината значително. Авариите се повтарят там, където вече е
 имало: затова простото класиране по история е почти толкова силно, а моделът
@@ -630,21 +705,8 @@ CC-BY 4.0.
 
 \textbf{Backtest на К1.} План, направен към 01.09.2026~г. с модел, обучен преди
 тази дата, е оценен по реалните жители-часове на авариите след нея. Избегнати се
-броят само авариите на под 100~м от подменената тръба.
-
-\begin{center}\small
-\begin{tabular}{@{}lrrr@{}}
-\toprule
-\textbf{Бюджет} & \textbf{Препоръка} & \textbf{Само история} & \textbf{Само възраст} \\
-\midrule
-5~км  & 4,1\%  & 2,0\%  & 0,0\% \\
-10~км & 10,8\% & 5,8\%  & 0,0\% \\
-20~км & 16,1\% & 14,6\% & 1,3\% \\
-\bottomrule
-\end{tabular}
-\end{center}
-
-Препоръката е по-добра от двете бази при всеки бюджет, а подмяната по възраст
+броят само авариите на под 100~м от подменената тръба
+(фиг.~\ref{fig:evaluation}, вдясно). Препоръката е по-добра от двете бази при всеки бюджет, а подмяната по възраст
 почти не помага. Целта от 25\% се отнася за пълния модел на авариите и ще се
 преизмери, когато живата история покрие цял отоплителен сезон.
 
@@ -926,6 +988,30 @@ Bedrock, а резултатите им служат за решения. Рол
   самоличността.
 \end{itemize}
 
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[msg/.style={-{Stealth[length=1.6mm]}, draw=black!65}, ret/.style={msg, dashed}]
+\foreach \x/\n in {0/Браузър, 4.7/{CloudFront + ALB}, 9.4/Amazon Cognito, 14.1/Twin API} {
+  \node[ent, font=\scriptsize\bfseries] at (\x,0) {\n};
+  \draw[black!30] (\x,-0.31) -- (\x,-6.2);
+}
+\draw[msg] (0,-0.75) -- node[note, above=0pt]{1. \texttt{GET /auth/login}} (4.7,-0.75);
+\draw[ret] (4.7,-1.25) -- node[note, above=0pt]{2. 302 към \texttt{/oauth2/authorize}} (0,-1.25);
+\draw[msg] (0,-1.75) -- node[note, above=0pt, pos=0.72]{3. вход: парола и MFA или SAML} (9.4,-1.75);
+\draw[ret] (9.4,-2.25) -- node[note, above=0pt, pos=0.28]{4. 302 към \texttt{/oauth2/idpresponse} с код} (0,-2.25);
+\draw[msg] (0,-2.75) -- node[note, above=0pt]{5. кодът} (4.7,-2.75);
+\draw[msg] (4.7,-3.25) -- node[note, above=0pt]{6. код за токени} (9.4,-3.25);
+\draw[ret] (4.7,-3.75) -- node[note, above=0pt]{7. бисквитка на сесията} (0,-3.75);
+\draw[msg] (0,-4.25) -- node[note, above=0pt]{8. \texttt{POST /api/scenarios}} (4.7,-4.25);
+\draw[msg] (4.7,-4.75) -- node[note, above=0pt]{9. заявка, \texttt{x-amzn-oidc-data}, access token} (14.1,-4.75);
+\draw[ret] (14.1,-5.95) -- node[note, above=0pt, pos=0.5]{11. резултат} (0,-5.95);
+\node[note, draw=boxdraw, fill=layerfill, inner sep=2pt, anchor=east] at (14.0,-5.3) {10. подпис, срок, роля \texttt{analyst}};
+\end{tikzpicture}
+\caption{Вход и защитена заявка. Токените остават у балансьора; браузърът държи само
+бисквитката на сесията.}
+\label{fig:oidc}
+\end{figure}
+
 \textbf{Авторизация в Twin API.} Балансьорът предава на задачата заглавие
 \texttt{x-amzn-oidc-data} (JWT, подписан от балансьора с ES256) и access token-а
 на Cognito. Twin API проверява подписа с публичния ключ на балансьора и ARN-а на
@@ -1086,21 +1172,31 @@ reboot with failover, AWS Backup restore & на тримесечие, в staging
 \texttt{hotfix/}), а съобщенията на комитите следват Conventional Commits.
 
 Всяка версия има семантичен номер в \texttt{deploy/release.yaml}, заедно с вида на
-промяната (разд.~\ref{sec:change}). Процесът има три етапа:
+промяната (разд.~\ref{sec:change}). Процесът има три етапа (фиг.~\ref{fig:release}):
+непрекъсната интеграция при всяка заявка за сливане, без достъп до AWS;
+непрекъсната доставка при сливане в \texttt{main} с нов номер на версия; и
+непрекъснато внедряване на съхранената версия в една среда.
 
-\begin{center}\small
-\begin{tabularx}{\textwidth}{@{}P{3.1cm}P{4.3cm}L@{}}
-\toprule
-\textbf{Етап} & \textbf{Кога} & \textbf{Резултат} \\
-\midrule
-Непрекъсната интеграция & всяка заявка за сливане & статичен анализ, unit, UI,
-интеграционни и договорни тестове, план на Terraform; нищо не стига до AWS \\
-Непрекъсната доставка & сливане в \texttt{main} с нов номер на версия & образите в
-ECR с неизменяем таг, Terraform на версията в S3, git таг \texttt{v<версия>} \\
-Непрекъснато внедряване & след доставката или ръчно & версията работи в една среда \\
-\bottomrule
-\end{tabularx}
-\end{center}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[stage/.style={ent, minimum width=2.75cm, minimum height=1.25cm, text width=2.6cm}]
+\node[stage] (ci) at (0,0) {\textbf{Интеграция}\\статичен анализ, тестове, план на Terraform};
+\node[stage] (cd) at (3.45,0) {\textbf{Доставка}\\образи в ECR, версия в S3, git таг};
+\node[stage, fill=layerfill] (dev) at (6.9,0) {\textbf{dev}\\автоматично, rolling};
+\node[stage, fill=layerfill] (stg) at (10.35,0) {\textbf{staging}\\одобрение, blue/green, e2e};
+\node[stage, fill=layerfill] (prd) at (13.8,0) {\textbf{prod}\\одобрение, blue/green, canary 10\%};
+\draw[flow] (ci) -- (cd);
+\draw[flow] (cd) -- (dev);
+\draw[flow] (dev) -- (stg);
+\draw[flow] (stg) -- (prd);
+\node[note, below=2pt of ci] {заявка за сливане};
+\node[note, below=2pt of cd] {сливане в \texttt{main}};
+\node[note, below=2pt of stg] {успешна в dev};
+\node[note, below=2pt of prd] {успешна в staging};
+\end{tikzpicture}
+\caption{Пътят на една версия: изгражда се веднъж и минава непроменена през средите.}
+\label{fig:release}
+\end{figure}
 
 Версията се изгражда веднъж и минава непроменена през средите: dev веднага,
 staging и prod след одобрение в GitHub environment от определените рецензенти,
