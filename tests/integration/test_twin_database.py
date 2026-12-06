@@ -75,3 +75,13 @@ def test_summary_counts_the_people_without_heating_now(session, city):
     assert summary.affected_heated_residents == 50
     assert 55 <= summary.freshness_minutes <= 65
     assert summary.temperature_now_c is None
+
+
+def test_layers_of_an_empty_twin_are_empty_collections(session):
+    # Right after a fresh install, before the first
+    # harmonisation, the map must still load.
+    layers = build_twin_layers(session)
+
+    for layer in (layers.districts(), layers.network(), layers.risk(),
+            layers.outages([TwinState.ACTIVE])):
+        assert json.loads(layer)["features"] == []

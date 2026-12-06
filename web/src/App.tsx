@@ -48,7 +48,7 @@ export default function App() {
   const recommendation = useQuery(() => api.recommendations(budgetKm), String(budgetKm));
   const plan = useMemo(() => planPieces(recommendation.data), [recommendation.data]);
   const districtNames = useMemo(
-    () => (districts.data?.features.map((feature) => feature.properties.name) ?? []).sort((a, b) => a.localeCompare(b, "bg")),
+    () => (districts.data?.features?.map((feature) => feature.properties.name) ?? []).sort((a, b) => a.localeCompare(b, "bg")),
     [districts.data]
   );
 
@@ -78,11 +78,11 @@ export default function App() {
 
   const outage =
     selection?.kind === "outage"
-      ? outages.data?.features.find((feature) => feature.properties.id === selection.id)
+      ? outages.data?.features?.find((feature) => feature.properties.id === selection.id)
       : undefined;
   const cell =
     selection?.kind === "cell"
-      ? risk.data?.features.find((feature) => feature.properties.id === selection.id)
+      ? risk.data?.features?.find((feature) => feature.properties.id === selection.id)
       : undefined;
   const selectOutage = (id: string) => setSelection({ kind: "outage", id });
   const error = summary.error ?? outages.error;

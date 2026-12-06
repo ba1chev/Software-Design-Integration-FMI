@@ -73,7 +73,7 @@ DISTRICTS_QUERY = f"""
     )
     SELECT jsonb_build_object(
         'type', 'FeatureCollection',
-        'features', jsonb_agg(jsonb_build_object(
+        'features', COALESCE(jsonb_agg(jsonb_build_object(
             'type', 'Feature',
             'id', d.code,
             'geometry', ST_AsGeoJSON(
@@ -87,7 +87,7 @@ DISTRICTS_QUERY = f"""
                 'affected_buildings', COALESCE(f.buildings, 0),
                 'affected_residents', COALESCE(f.heated_residents, 0)
             )
-        ) ORDER BY d.code)
+        ) ORDER BY d.code), '[]'::jsonb)
     )::text
     FROM districts d
     LEFT JOIN affected f ON f.district_code = d.code
