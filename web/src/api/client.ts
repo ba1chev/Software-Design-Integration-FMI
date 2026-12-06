@@ -13,7 +13,8 @@ import type {
   PlanSimulation,
   RepairWindow,
   Risk,
-  Summary
+  Summary,
+  Timeline
 } from "./types";
 
 async function get<T>(path: string): Promise<T> {
@@ -39,6 +40,7 @@ async function post<T>(path: string, body: unknown): Promise<T> {
 export const api = {
   summary: () => get<Summary>("/api/summary"),
   outages: () => get<Outages>("/api/outages"),
+  timeline: () => get<Timeline>("/api/timeline"),
   districts: () => get<Districts>("/api/districts"),
   network: () => get<Network>("/api/network"),
   risk: () => get<Risk>("/api/risk"),

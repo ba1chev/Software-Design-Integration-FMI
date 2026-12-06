@@ -1,13 +1,14 @@
 import { useState } from "react";
 
 import { api } from "../api/client";
-import { formatNumber, formatTemperature } from "../format";
+import { formatClock, formatNumber, formatTemperature } from "../format";
 import { useQuery } from "../hooks/useQuery";
+import Eyebrow from "../ui/Eyebrow";
+import Segmented from "../ui/Segmented";
 
 const LENGTHS = [4, 8];
 
 const day = new Intl.DateTimeFormat("bg-BG", { weekday: "short", day: "2-digit", month: "2-digit", timeZone: "Europe/Sofia" });
-const time = new Intl.DateTimeFormat("bg-BG", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Sofia" });
 
 // ФИ9: the mildest working slots of the week for a
 // planned repair, which cuts the heating.
@@ -17,31 +18,22 @@ export default function RepairWindows({ districts }: { districts: string[] }) {
   const windows = useQuery(() => api.repairWindows(hours, district), `${hours}:${district}`);
 
   return (
-    <section className="space-y-2 px-4 py-3">
+    <section className="space-y-2.5">
       <div className="flex items-center justify-between">
-        <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-500">Прозорци за ремонт</h2>
-        <div className="flex rounded-lg bg-slate-100 p-0.5">
-          {LENGTHS.map((length) => (
-            <button
-              key={length}
-              type="button"
-              onClick={() => setHours(length)}
-              aria-pressed={hours === length}
-              className={`rounded-md px-2.5 py-0.5 text-xs font-medium ${
-                hours === length ? "bg-white text-slate-900 shadow-sm" : "text-slate-500"
-              }`}
-            >
-              {length} ч
-            </button>
-          ))}
-        </div>
+        <Eyebrow>Прозорци за ремонт</Eyebrow>
+        <Segmented
+          label="Продължителност"
+          options={LENGTHS.map((length) => ({ value: length, label: `${length} ч` }))}
+          value={hours}
+          onChange={setHours}
+        />
       </div>
 
       <select
         value={district ?? ""}
         onChange={(event) => setDistrict(event.target.value || null)}
         aria-label="Район"
-        className="w-full rounded-lg bg-slate-100 px-2 py-1 text-sm"
+        className="w-full rounded-xl bg-white/5 px-3 py-2 text-sm text-ink ring-1 ring-white/10 outline-none focus:ring-cyan/50"
       >
         <option value="">Цяла София</option>
         {districts.map((name) => (
@@ -52,30 +44,37 @@ export default function RepairWindows({ districts }: { districts: string[] }) {
       </select>
 
       {windows.data === null ? (
-        <div className="h-20 animate-pulse rounded-xl bg-slate-100" />
+        <div className="tile h-24 animate-pulse" />
       ) : windows.data.length === 0 ? (
-        <p className="text-xs text-slate-500">Няма прогноза за времето за следващите дни.</p>
+        <p className="text-xs text-dim">Няма прогноза за времето за следващите дни.</p>
       ) : (
-        <ol className={`divide-y divide-slate-100 rounded-xl ring-1 ring-slate-200/70 ${windows.loading ? "opacity-60" : ""}`}>
+        <ol className={`space-y-1 transition ${windows.loading ? "opacity-60" : ""}`}>
           {windows.data.map((window, index) => (
-            <li key={window.starts_at} className="flex items-center gap-3 px-3 py-1.5 text-sm">
-              <span className="w-4 text-right text-xs font-semibold text-amber-700">{index + 1}</span>
+            <li
+              key={window.starts_at}
+              className={`flex items-center gap-3 rounded-2xl px-3 py-2 text-sm ${
+                index === 0 ? "bg-cyan/10 ring-1 ring-cyan/25" : "bg-white/[0.035]"
+              }`}
+            >
+              <span className={`w-4 text-right font-mono text-xs ${index === 0 ? "text-cyan" : "text-dim"}`}>
+                {index + 1}
+              </span>
               <span className="flex-1">
                 {day.format(new Date(window.starts_at))}{" "}
-                <span className="tabular-nums text-slate-500">
-                  {time.format(new Date(window.starts_at))}–{time.format(new Date(window.ends_at))}
+                <span className="font-mono text-xs text-dim">
+                  {formatClock(new Date(window.starts_at))}–{formatClock(new Date(window.ends_at))}
                 </span>
                 {window.conflicts.length > 0 && (
-                  <span className="block text-[11px] text-amber-700">
+                  <span className="block text-[11px] text-amber">
                     по същото време:{" "}
                     {window.conflicts.length === 1 ? "1 планов ремонт" : `${window.conflicts.length} планови ремонта`}
                     {district ? " в района" : ""}
                   </span>
                 )}
               </span>
-              <span className="text-right tabular-nums">
-                {formatTemperature(window.temperature_c)}
-                <span className="block text-[10px] text-slate-400">
+              <span className="text-right">
+                <span className="font-display text-sm font-semibold">{formatTemperature(window.temperature_c, "°")}</span>
+                <span className="block text-[10px] text-faint">
                   {window.heating_needed ? `${formatNumber(Math.round(window.degree_hours))} °C·ч` : "без отопление"}
                 </span>
               </span>
@@ -83,10 +82,10 @@ export default function RepairWindows({ districts }: { districts: string[] }) {
           ))}
         </ol>
       )}
-      <p className="text-[11px] leading-snug text-slate-500">
+      <p className="text-[11px] leading-snug text-faint">
         Планов ремонт спира отоплението, затова най-подходящи са най-меките работни часове (8–18 ч) от прогнозата
         на Open-Meteo. °C·ч е колко топлина под 18 °C липсва на хората за прозореца. Отбелязани са плановите
-        ремонти на картата по същото време.
+        ремонти по същото време.
       </p>
     </section>
   );

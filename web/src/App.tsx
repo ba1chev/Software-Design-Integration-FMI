@@ -1,23 +1,29 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { api, exports } from "./api/client";
 import type { Address, ChatTurn, PlanPieces, PlanRecommendation, Selection } from "./api/types";
+import { formatDuration } from "./format";
 import { usePolling } from "./hooks/usePolling";
 import { useQuery } from "./hooks/useQuery";
+import { useReplay } from "./hooks/useReplay";
 import type { LayerGroup } from "./map/mapLayers";
 import TwinMap from "./map/TwinMap";
 import AddressDetails from "./panel/AddressDetails";
 import AddressSearch from "./panel/AddressSearch";
 import AssistantPanel from "./panel/AssistantPanel";
 import ExportLink from "./panel/ExportLink";
-import LayerToggles from "./panel/LayerToggles";
-import Legend from "./panel/Legend";
+import ForecastCard from "./panel/ForecastCard";
 import OutageDetails from "./panel/OutageDetails";
 import OutageList from "./panel/OutageList";
 import PlanPanel from "./panel/PlanPanel";
 import Report from "./panel/Report";
 import RiskDetails from "./panel/RiskDetails";
 import SummaryCards from "./panel/SummaryCards";
+import LiveHeader from "./shell/LiveHeader";
+import MapLayers from "./shell/MapLayers";
+import NavRail, { type Tab } from "./shell/NavRail";
+import Timeline from "./shell/Timeline";
+import Eyebrow from "./ui/Eyebrow";
 
 // The collector reads toplo.bg every 15 minutes,
 // so a minute is fresh enough for the screen.
@@ -25,12 +31,11 @@ const LIVE_MS = 60_000;
 const SLOW_MS = 5 * 60_000;
 const STATIC_MS = 60 * 60_000;
 
-type Tab = "monitor" | "plan" | "assistant";
-const TABS: { id: Tab; label: string }[] = [
-  { id: "monitor", label: "Наблюдение" },
-  { id: "plan", label: "Сценарии" },
-  { id: "assistant", label: "AI асистент" }
-];
+const TITLES: Record<Tab, string> = {
+  monitor: "Мрежата сега",
+  plan: "Планиране на подмяната",
+  assistant: "AI асистент"
+};
 
 export default function App() {
   const summary = usePolling(api.summary, LIVE_MS);
@@ -42,6 +47,8 @@ export default function App() {
   const risk = usePolling(api.risk, SLOW_MS);
   const models = usePolling(api.models, SLOW_MS);
   const forecast = usePolling(api.forecast, SLOW_MS);
+  const timeline = usePolling(api.timeline, SLOW_MS);
+  const replay = useReplay(timeline.data);
 
   const [tab, setTab] = useState<Tab>("monitor");
   const [budgetKm, setBudgetKm] = useState(10);
@@ -66,15 +73,31 @@ export default function App() {
   });
 
   // The plan is read against the risk, so both
-  // layers come on with the planning tab.
+  // layers come on with the planning tab; the
+  // replay belongs to the monitoring one.
   const openTab = (next: Tab) => {
     setTab(next);
     setSelection(null);
     setPlace(null);
+    if (next !== "monitor") {
+      replay.live();
+    }
     if (next === "plan") {
       setVisible((value) => ({ ...value, risk: true, plan: true }));
     }
   };
+
+  // Escape leaves a detail view for the overview.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setSelection(null);
+        setPlace(null);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   const outage =
     selection?.kind === "outage"
@@ -85,13 +108,16 @@ export default function App() {
       ? risk.data?.features?.find((feature) => feature.properties.id === selection.id)
       : undefined;
   const selectOutage = (id: string) => setSelection({ kind: "outage", id });
-  const error = summary.error ?? outages.error;
+  const frame = replay.index === null ? null : replay.frames[replay.index];
+  const detail = Boolean(outage || cell || place);
+  const monitor = tab === "monitor";
+  const freshness = summary.data?.freshness_minutes;
 
   return (
     <>
       <div className="relative h-full overflow-hidden print:hidden">
         <TwinMap
-          outages={outages.data}
+          outages={replay.outages ?? outages.data}
           districts={districts.data}
           network={network.data}
           risk={risk.data}
@@ -103,58 +129,56 @@ export default function App() {
             setPlace(null);
           }}
           place={place}
+          timeline={monitor}
         />
+        {/* Shade behind the header and the timeline,
+            so they read over any part of the city. */}
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-linear-to-b from-night/90 via-night/40 to-transparent" />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-44 bg-linear-to-t from-night/80 to-transparent" />
 
-        <aside className="absolute inset-y-3 left-3 flex w-[400px] flex-col overflow-hidden rounded-2xl bg-white/95 shadow-xl ring-1 ring-slate-200 backdrop-blur">
-          <header className="border-b border-slate-100 px-4 pt-4 pb-3">
-            <div className="text-[11px] font-semibold uppercase tracking-widest text-red-700">
-              Цифров двойник
-            </div>
-            <div className="flex items-start justify-between gap-2">
-              <h1 className="text-lg font-semibold leading-tight text-slate-900">
-                Аварии в топлофикационната мрежа на София
-              </h1>
-              <button
-                type="button"
-                onClick={() => window.print()}
-                className="mt-0.5 shrink-0 rounded-md px-2 py-0.5 text-[11px] font-medium text-slate-500 ring-1 ring-slate-200 hover:bg-slate-50"
-                title="Отчет за печат или запис като PDF"
-              >
-                Отчет PDF
-              </button>
-            </div>
-            <nav className="mt-3 flex rounded-lg bg-slate-100 p-0.5" aria-label="Изгледи">
-              {TABS.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => openTab(item.id)}
-                  aria-pressed={tab === item.id}
-                  className={`flex-1 rounded-md px-3 py-1 text-xs font-medium transition ${
-                    tab === item.id ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-700"
-                  }`}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </nav>
-            {error && (
-              <div className="mt-2 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700">
-                Няма връзка с Twin API. Показани са последните заредени данни.
-              </div>
-            )}
-          </header>
+        <NavRail tab={tab} onTab={openTab} onPrint={() => window.print()} />
 
-          {tab === "assistant" && !outage && !cell ? (
+        <LiveHeader
+          residents={frame ? frame.residents : (summary.data?.affected_heated_residents ?? null)}
+          replayAt={frame ? frame.at : null}
+          offline={Boolean(summary.error ?? outages.error)}
+        >
+          <AddressSearch
+            onPick={(address) => {
+              setSelection(null);
+              setPlace(address);
+            }}
+          />
+        </LiveHeader>
+
+        <MapLayers visible={visible} onToggle={(group) => setVisible((value) => ({ ...value, [group]: !value[group] }))} />
+
+        <aside
+          className={`glass absolute top-5 right-5 z-10 flex w-[400px] flex-col overflow-hidden rounded-3xl transition-[bottom] duration-300 ${
+            monitor ? "bottom-[132px]" : "bottom-5"
+          }`}
+        >
+          {!detail && (
+            <header className="flex items-center justify-between border-b border-white/5 px-5 py-3.5">
+              <Eyebrow className="text-mist">{TITLES[tab]}</Eyebrow>
+              {monitor && freshness !== null && freshness !== undefined && (
+                <span className="font-mono text-[11px] text-faint">
+                  данни отпреди {formatDuration(freshness * 60000)}
+                </span>
+              )}
+            </header>
+          )}
+
+          {tab === "assistant" && !detail ? (
             <AssistantPanel turns={turns} onTurns={setTurns} />
           ) : (
             <div className="min-h-0 flex-1 overflow-y-auto">
               {place && !outage ? (
                 <AddressDetails address={place} onOutage={selectOutage} onClose={() => setPlace(null)} />
               ) : outage ? (
-                <OutageDetails outage={outage.properties} onClose={() => setSelection(null)} />
+                <OutageDetails key={outage.properties.id} outage={outage.properties} onClose={() => setSelection(null)} />
               ) : cell ? (
-                <RiskDetails cell={cell.properties} onClose={() => setSelection(null)} />
+                <RiskDetails key={cell.properties.id} cell={cell.properties} onClose={() => setSelection(null)} />
               ) : tab === "plan" ? (
                 <PlanPanel
                   budgetKm={budgetKm}
@@ -167,32 +191,15 @@ export default function App() {
                   onSelect={(id) => setSelection({ kind: "piece", id })}
                 />
               ) : (
-                <>
-                  <section className="space-y-3 px-4 py-3">
-                    <AddressSearch
-                      onPick={(address) => {
-                        setSelection(null);
-                        setPlace(address);
-                      }}
-                    />
-                    {summary.data ? (
-                      <SummaryCards summary={summary.data} models={models.data} forecast={forecast.data} />
-                    ) : (
-                      <Skeleton />
-                    )}
-                    <LayerToggles
-                      visible={visible}
-                      onToggle={(group) => setVisible((value) => ({ ...value, [group]: !value[group] }))}
-                    />
-                  </section>
-                  <section className="border-t border-slate-100">
-                    <div className="flex items-baseline justify-between px-4 pt-3 pb-1">
-                      <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                        Прекъсвания
-                      </h2>
-                      <span className="flex items-center gap-2 text-xs text-slate-400">
+                <div className="animate-rise space-y-5 p-5">
+                  {summary.data ? <SummaryCards summary={summary.data} models={models.data} /> : <Skeleton />}
+                  {forecast.data && <ForecastCard forecast={forecast.data} models={models.data} />}
+                  <section>
+                    <div className="flex items-center justify-between pb-2">
+                      <Eyebrow>Най-големите сега</Eyebrow>
+                      <span className="flex items-center gap-2 text-[11px] text-faint">
+                        души на ТЕЦ
                         <ExportLink href={exports.outages}>CSV</ExportLink>
-                        жители на ТЕЦ
                       </span>
                     </div>
                     {outages.data && (
@@ -203,21 +210,19 @@ export default function App() {
                       />
                     )}
                   </section>
-                </>
+                </div>
               )}
             </div>
           )}
 
           {tab !== "assistant" && (
-            <footer className="border-t border-slate-100 px-4 py-2 text-[11px] text-slate-400">
+            <footer className="border-t border-white/5 px-5 py-2.5 text-[10px] text-faint">
               Данни: toplo.bg (+ Wayback Machine) · Sofiaplan · Open-Meteo · НСИ 2011
             </footer>
           )}
         </aside>
 
-        <div className="pointer-events-none absolute top-24 right-3">
-          <Legend risk={visible.risk} plan={visible.plan} />
-        </div>
+        {monitor && <Timeline replay={replay} />}
       </div>
       <div className="hidden print:block">
         <Report
@@ -251,10 +256,10 @@ function planPieces(recommendation: PlanRecommendation | null): PlanPieces | nul
 
 function Skeleton() {
   return (
-    <div className="grid animate-pulse grid-cols-2 gap-2">
-      <div className="col-span-2 h-20 rounded-xl bg-slate-100" />
-      <div className="h-20 rounded-xl bg-slate-100" />
-      <div className="h-20 rounded-xl bg-slate-100" />
+    <div className="grid animate-pulse grid-cols-2 gap-2.5">
+      <div className="tile h-24" />
+      <div className="tile h-24" />
+      <div className="tile col-span-2 h-16" />
     </div>
   );
 }

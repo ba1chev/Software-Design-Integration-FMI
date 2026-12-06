@@ -15,18 +15,23 @@ export const STATE_LABELS: Record<OutageState, string> = {
 };
 
 // One colour per kind, shared by the map and the panel.
+// Neon on the dark map: the breakdowns burn pink
+// and orange, the planned repairs stay cool.
 export const KIND_COLORS: Record<OutageKind, string> = {
-  accident: "#dc2626",
-  no_heat_supply_zone: "#9f1239",
-  disrupted_heat_supply_zone: "#f97316",
-  repairs: "#2563eb"
+  accident: "#ff4d8d",
+  no_heat_supply_zone: "#ff7a45",
+  disrupted_heat_supply_zone: "#ffc94d",
+  repairs: "#6e8bff"
 };
 
+export const OVERDUE_COLOR = "#c77dff";
+export const NETWORK_COLOR = "#3be3ff";
+
 export const STATE_STYLES: Record<OutageState, string> = {
-  published: "bg-sky-100 text-sky-800",
-  active: "bg-red-100 text-red-800",
-  overdue: "bg-violet-100 text-violet-800",
-  restored: "bg-emerald-100 text-emerald-800"
+  published: "bg-cyan-400/10 text-cyan-200 ring-cyan-300/20",
+  active: "bg-pink-500/15 text-pink-200 ring-pink-400/25",
+  overdue: "bg-violet-500/20 text-violet-200 ring-violet-400/30",
+  restored: "bg-emerald-400/10 text-emerald-200 ring-emerald-300/20"
 };
 
 // Features of a risk cell in plain language,
@@ -54,6 +59,6 @@ export const PIPE_LABELS: Record<string, string> = {
 // Colours of the two plans on the map and in the
 // panel: the model's choice and the age rule.
 export const PLAN_COLORS = {
-  recommended: "#7c3aed",
-  age: "#1e293b"
+  recommended: "#7cf0b0",
+  age: "#8b9bc7"
 };

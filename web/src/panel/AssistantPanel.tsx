@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 
 
 import { api } from "../api/client";
 import type { AssistantCall, AssistantInfo, ChatTurn } from "../api/types";
+import Icon from "../ui/Icon";
 
 interface AssistantPanelProps {
   turns: ChatTurn[];
@@ -23,7 +24,10 @@ const TOOL_LABELS: Record<string, string> = {
   get_risk: "риск по клетки",
   recommend_replacements: "препоръки",
   simulate_scenario: "симулация",
-  get_model_quality: "качество на моделите"
+  get_model_quality: "качество на моделите",
+  find_address: "адрес",
+  get_forecast: "прогноза за аварии",
+  get_repair_windows: "прозорци за ремонт"
 };
 
 // Only the visible text goes back to the server,
@@ -94,20 +98,29 @@ export default function AssistantPanel({ turns, onTurns }: AssistantPanelProps) 
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3">
+      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5">
         {turns.length === 0 && (
-          <div className="space-y-3">
-            <p className="text-sm text-slate-600">
+          <div className="animate-rise space-y-4">
+            <div className="flex items-center gap-3">
+              <span className="grid size-10 place-items-center rounded-2xl bg-linear-to-br from-cyan to-violet text-night shadow-[0_0_24px_rgb(59_227_255/0.35)]">
+                <Icon name="spark" size={20} />
+              </span>
+              <div>
+                <div className="font-display text-base font-semibold">Питай двойника</div>
+                <div className="text-xs text-dim">{modelLabel(info)}</div>
+              </div>
+            </div>
+            <p className="text-sm leading-relaxed text-mist">
               Питайте за състоянието на мрежата, риска, сценарии и препоръки. Асистентът отговаря само с данни от
               двойника и показва кои справки е направил.
             </p>
-            <div className="flex flex-col gap-1.5">
+            <div className="flex flex-col gap-2">
               {SUGGESTIONS.map((suggestion) => (
                 <button
                   key={suggestion}
                   type="button"
                   onClick={() => ask(suggestion)}
-                  className="rounded-lg px-3 py-2 text-left text-sm text-slate-700 ring-1 ring-slate-200 transition hover:bg-violet-50 hover:ring-violet-200"
+                  className="tile px-3.5 py-2.5 text-left text-sm transition hover:bg-cyan/10 hover:shadow-[inset_0_0_0_1px_rgb(59_227_255/0.3)]"
                 >
                   {suggestion}
                 </button>
@@ -118,16 +131,16 @@ export default function AssistantPanel({ turns, onTurns }: AssistantPanelProps) 
 
         {turns.map((turn, index) =>
           turn.role === "user" ? (
-            <div key={index} className="flex justify-end">
-              <div className="max-w-[85%] rounded-2xl rounded-br-md bg-slate-900 px-3 py-2 text-sm text-white">
+            <div key={index} className="animate-rise flex justify-end">
+              <div className="max-w-[85%] rounded-2xl rounded-br-md bg-linear-to-br from-amber to-[#ff8a5c] px-3.5 py-2 text-sm font-medium text-night">
                 {turn.content}
               </div>
             </div>
           ) : (
-            <div key={index} className="max-w-[95%]">
+            <div key={index} className="animate-rise max-w-[95%]">
               <div
-                className={`space-y-1.5 rounded-2xl rounded-bl-md px-3 py-2 text-sm ${
-                  turn.error ? "bg-red-50 text-red-800" : "bg-slate-50 text-slate-800 ring-1 ring-slate-200/70"
+                className={`space-y-2 rounded-2xl rounded-bl-md px-3.5 py-2.5 text-sm leading-relaxed ${
+                  turn.error ? "bg-neon/15 text-pink-100 ring-1 ring-neon/30" : "tile text-ink"
                 }`}
               >
                 <Rich text={turn.content} />
@@ -138,20 +151,21 @@ export default function AssistantPanel({ turns, onTurns }: AssistantPanelProps) 
         )}
 
         {pending && (
-          <div className="flex items-center gap-2 text-xs text-slate-500">
+          <div className="flex items-center gap-2 text-xs text-dim">
             <span className="flex gap-1">
-              <span className="size-1.5 animate-bounce rounded-full bg-violet-500" />
-              <span className="size-1.5 animate-bounce rounded-full bg-violet-500 [animation-delay:150ms]" />
-              <span className="size-1.5 animate-bounce rounded-full bg-violet-500 [animation-delay:300ms]" />
+              <span className="size-1.5 animate-bounce rounded-full bg-cyan" />
+              <span className="size-1.5 animate-bounce rounded-full bg-violet [animation-delay:150ms]" />
+              <span className="size-1.5 animate-bounce rounded-full bg-neon [animation-delay:300ms]" />
             </span>
-            Проверява данните на двойника… (локален модел, до половин минута)
+            Проверява данните на двойника…
+            {info?.provider === "ollama" ? " (локален модел, до половин минута)" : ""}
           </div>
         )}
         <div ref={end} />
       </div>
 
-      <form onSubmit={submit} className="border-t border-slate-100 p-3">
-        <div className="flex items-end gap-2 rounded-xl bg-white px-3 py-2 ring-1 ring-slate-300 focus-within:ring-2 focus-within:ring-violet-500">
+      <form onSubmit={submit} className="border-t border-white/5 p-4">
+        <div className="flex items-end gap-2 rounded-2xl bg-white/5 px-3.5 py-2.5 ring-1 ring-white/10 transition focus-within:ring-cyan/50 focus-within:shadow-[0_0_24px_rgb(59_227_255/0.12)]">
           <textarea
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
@@ -159,18 +173,18 @@ export default function AssistantPanel({ turns, onTurns }: AssistantPanelProps) 
             rows={1}
             placeholder="Въпрос към двойника…"
             aria-label="Въпрос към асистента"
-            className="max-h-28 min-h-6 flex-1 resize-none bg-transparent text-sm outline-none placeholder:text-slate-400"
+            className="max-h-28 min-h-6 flex-1 resize-none bg-transparent text-sm outline-none placeholder:text-dim"
           />
           <button
             type="submit"
             disabled={pending || !draft.trim()}
-            className="rounded-lg bg-violet-600 px-3 py-1 text-xs font-medium text-white transition hover:bg-violet-700 disabled:bg-slate-300"
+            className="rounded-xl bg-cyan px-3 py-1 text-xs font-semibold text-night transition hover:shadow-[0_0_16px_rgb(59_227_255/0.5)] disabled:bg-white/10 disabled:text-dim"
           >
             Питай
           </button>
         </div>
-        {info?.problem && <p className="mt-1.5 text-xs text-amber-700">{info.problem}</p>}
-        <p className="mt-1.5 text-[10px] text-slate-400">
+        {info?.problem && <p className="mt-2 text-xs text-amber">{info.problem}</p>}
+        <p className="mt-2 text-[10px] text-faint">
           {modelLabel(info)} · данните идват от Twin API · решенията остават у вас
         </p>
       </form>
@@ -180,21 +194,21 @@ export default function AssistantPanel({ turns, onTurns }: AssistantPanelProps) 
 
 function Calls({ calls, seconds }: { calls: AssistantCall[]; seconds?: number }) {
   return (
-    <div className="mt-1 flex flex-wrap items-center gap-1 px-1 text-[11px] text-slate-500">
+    <div className="mt-1.5 flex flex-wrap items-center gap-1 px-1 text-[11px] text-dim">
       <span>{calls.length ? "Справки:" : "Без справки"}</span>
       {calls.map((call, index) => (
         <span
           key={index}
           title={`${call.tool}(${JSON.stringify(call.arguments)})${call.error ? ` · ${call.error}` : ""}`}
           className={`rounded-full px-2 py-0.5 ring-1 ${
-            call.error ? "bg-red-50 text-red-700 ring-red-200" : "bg-white ring-slate-200"
+            call.error ? "bg-neon/10 text-pink-200 ring-neon/30" : "bg-cyan/5 text-cyan-100 ring-cyan/20"
           }`}
         >
           {TOOL_LABELS[call.tool] ?? call.tool}
           {describe(call.arguments)}
         </span>
       ))}
-      {seconds !== undefined && <span className="text-slate-400">· {seconds.toFixed(0)} с</span>}
+      {seconds !== undefined && <span className="text-faint">· {seconds.toFixed(0)} с</span>}
     </div>
   );
 }
@@ -243,7 +257,7 @@ function Rich({ text }: { text: string }) {
 function inline(text: string) {
   return text.split(/(\*\*[^*]+\*\*)/).map((part, index) =>
     part.startsWith("**") && part.endsWith("**") ? (
-      <strong key={index} className="font-semibold">
+      <strong key={index} className="font-semibold text-amber">
         {part.slice(2, -2)}
       </strong>
     ) : (

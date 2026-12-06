@@ -71,6 +71,24 @@ export interface ModelRun {
   };
 }
 
+// An outage in the replay of the last days: when
+// it started and ended, null while it lasts.
+export interface TimelineProperties {
+  id: string;
+  kind: OutageKind;
+  name: string | null;
+  heated_residents: number;
+  starts_at: string;
+  ends_at: string | null;
+}
+
+// The window runs up to the last poll, so the
+// replay follows the data, not the clock.
+export type Timeline = FeatureCollection<MultiPolygon, TimelineProperties> & {
+  from: string | null;
+  to: string | null;
+};
+
 export type Selection = { kind: "outage" | "cell" | "piece"; id: string } | null;
 
 export type Outages = FeatureCollection<MultiPolygon, OutageProperties>;

@@ -3,6 +3,9 @@ import { createRoot } from "react-dom/client";
 import { setWorkerUrl } from "maplibre-gl";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 
+import "@fontsource-variable/onest";
+import "@fontsource-variable/unbounded";
+import "@fontsource-variable/jetbrains-mono";
 import "maplibre-gl/dist/maplibre-gl.css";
 import "./index.css";
 import App from "./App";

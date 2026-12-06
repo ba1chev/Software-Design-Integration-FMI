@@ -9,6 +9,25 @@ const dateFormat = new Intl.DateTimeFormat("bg-BG", {
   timeZone: "Europe/Sofia"
 });
 
+// Bulgarian appends " ч." to a time without a date;
+// on the screen the hour reads better bare.
+const clockFormat = new Intl.DateTimeFormat("bg-BG", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Sofia" });
+const momentFormat = new Intl.DateTimeFormat("bg-BG", {
+  weekday: "short",
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: "Europe/Sofia"
+});
+
+export function formatClock(value: string | number | Date): string {
+  return clockFormat.format(new Date(value)).replace(/\s?ч\.$/, "");
+}
+
+// Weekday and hour, e.g. "вт, 11:22".
+export function formatMoment(value: string | number | Date): string {
+  return momentFormat.format(new Date(value)).replace(/\s?ч\.$/, "");
+}
+
 export function formatNumber(value: number): string {
   return numberFormat.format(value);
 }
@@ -26,8 +45,10 @@ export function formatDate(value: string | null): string {
   return value ? dateFormat.format(new Date(value)) : "—";
 }
 
-export function formatTemperature(value: number | null): string {
-  return value === null ? "—" : `${value.toFixed(1).replace(".", ",")} °C`;
+// With a real minus sign, which lines up with the
+// digits in the display font.
+export function formatTemperature(value: number | null, unit = " °C"): string {
+  return value === null ? "—" : `${value.toFixed(1).replace(".", ",").replace("-", "−")}${unit}`;
 }
 
 // Short human duration, e.g. "3 д 4 ч" or "45 мин".

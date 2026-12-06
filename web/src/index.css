@@ -1,8 +1,71 @@
 @import "tailwindcss";
 
+/* Control room: a night-blue map, glass panels and
+   neon for what needs attention. Unbounded for the
+   big numbers, Onest for text, JetBrains Mono for
+   counts and times. */
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
-    sans-serif;
+  --font-sans: "Onest Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Unbounded Variable", "Onest Variable", ui-sans-serif, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, "SF Mono", monospace;
+
+  --color-night: #0a0f1e;
+  --color-deep: #0d1428;
+  --color-edge: #1c2742;
+  --color-ink: #e8ecf8;
+  --color-mist: #b7c2e2;
+  --color-dim: #8b9bc7;
+  --color-faint: #5e6d96;
+
+  --color-amber: #ffb547;
+  --color-neon: #ff4d8d;
+  --color-cyan: #3be3ff;
+  --color-mint: #7cf0b0;
+  --color-violet: #c77dff;
+
+  --animate-rise: rise 0.35s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-live: live 1.8s ease-out infinite;
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+
+  @keyframes live {
+    0% {
+      box-shadow: 0 0 0 0 rgb(255 77 141 / 0.7);
+    }
+    100% {
+      box-shadow: 0 0 0 10px rgb(255 77 141 / 0);
+    }
+  }
+}
+
+/* A floating panel over the map. */
+@utility glass {
+  background: rgb(13 20 40 / 0.8);
+  border: 1px solid rgb(255 255 255 / 0.08);
+  box-shadow:
+    0 24px 60px -20px rgb(0 0 0 / 0.6),
+    inset 0 1px 0 rgb(255 255 255 / 0.04);
+  backdrop-filter: blur(18px) saturate(140%);
+}
+
+/* A tile inside a panel. */
+@utility tile {
+  border-radius: 1rem;
+  background: rgb(255 255 255 / 0.04);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.05);
+}
+
+@utility glow-amber {
+  text-shadow: 0 0 28px rgb(255 181 71 / 0.45);
+}
+
+@utility glow-dot {
+  box-shadow: 0 0 10px currentColor;
 }
 
 html,
@@ -13,12 +76,109 @@ body,
 }
 
 body {
-  @apply bg-slate-100 text-slate-900 antialiased;
+  @apply bg-night font-sans text-ink antialiased;
+  color-scheme: dark;
 }
 
-/* The map controls follow the panel style. */
+/* Sliders and checkboxes in the warm accent. */
+input[type="range"],
+input[type="checkbox"] {
+  accent-color: var(--color-amber);
+}
+
+::selection {
+  background: rgb(255 181 71 / 0.35);
+}
+
+/* Thin scrollbars that do not light up the glass. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(139 155 199 / 0.25) transparent;
+}
+
+select option {
+  background: var(--color-deep);
+  color: var(--color-ink);
+}
+
+/* The map controls follow the glass panels. */
 .maplibregl-ctrl-group {
-  @apply rounded-xl! shadow-md! border-0!;
+  @apply overflow-hidden rounded-xl! border-0! shadow-lg!;
+  background: rgb(13 20 40 / 0.85) !important;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.08) !important;
+}
+
+.maplibregl-ctrl-group button + button {
+  border-top-color: rgb(255 255 255 / 0.08) !important;
+}
+
+.maplibregl-ctrl-group button .maplibregl-ctrl-icon {
+  filter: invert(0.85);
+}
+
+.maplibregl-ctrl-group button:hover {
+  background: rgb(255 255 255 / 0.06) !important;
+}
+
+.maplibregl-ctrl-scale {
+  @apply rounded-sm font-mono text-[10px]!;
+  background: rgb(13 20 40 / 0.7) !important;
+  border-color: var(--color-dim) !important;
+  color: var(--color-mist) !important;
+}
+
+.maplibregl-ctrl-attrib {
+  background: rgb(13 20 40 / 0.7) !important;
+  color: var(--color-dim);
+}
+
+.maplibregl-ctrl-attrib a {
+  color: var(--color-mist) !important;
+}
+
+.maplibregl-ctrl-attrib-button {
+  filter: invert(0.85);
+}
+
+/* The controls sit in the free middle of the map,
+   clear of the rail, the panel and the timeline. */
+.twin-map .maplibregl-ctrl-bottom-left {
+  left: 96px;
+  bottom: 20px;
+  transition: bottom 0.3s;
+}
+
+.twin-map .maplibregl-ctrl-bottom-right {
+  right: 432px;
+  bottom: 20px;
+  transition: bottom 0.3s;
+}
+
+.twin-map.with-timeline .maplibregl-ctrl-bottom-left,
+.twin-map.with-timeline .maplibregl-ctrl-bottom-right {
+  bottom: 124px;
+}
+
+/* The picked address: a cyan pin with a ring. */
+.place-pin {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--color-cyan);
+  border: 3px solid var(--color-night);
+  box-shadow:
+    0 0 0 2px var(--color-cyan),
+    0 0 24px 6px rgb(59 227 255 / 0.6);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 /* The report is printed alone, on white, over as
@@ -31,6 +191,7 @@ body {
   }
 
   body {
-    @apply bg-white;
+    @apply bg-white text-slate-900;
+    color-scheme: light;
   }
 }

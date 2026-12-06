@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Map,
   Marker,
@@ -7,22 +7,30 @@ import {
   type GeoJSONSource,
   type MapMouseEvent
 } from "maplibre-gl";
+import type { FeatureCollection, MultiPolygon } from "geojson";
 
-import type { Districts, Network, Outages, PlanPieces, Risk, Selection } from "../api/types";
-import { boundsOf } from "./geometry";
+import type { Districts, Network, OutageProperties, PlanPieces, Risk, Selection } from "../api/types";
+import { tintBasemap } from "./basemap";
+import { boundsOf, centreOf } from "./geometry";
 import {
   BASEMAP_STYLE,
   CLICKABLE_LAYERS,
   LAYER_GROUPS,
   LAYERS,
+  PING_LAYER,
   PLAN_LAYERS,
   RISK_LAYER,
   SOFIA_CENTER,
   type LayerGroup
 } from "./mapLayers";
 
+// What the map needs of an outage; the replay of
+// the timeline draws its frames with the same.
+export type MapOutage = Pick<OutageProperties, "id" | "kind" | "state" | "heated_residents">;
+export type MapOutages = FeatureCollection<MultiPolygon, MapOutage>;
+
 interface TwinMapProps {
-  outages: Outages | null;
+  outages: MapOutages | null;
   districts: Districts | null;
   network: Network | null;
   risk: Risk | null;
@@ -32,19 +40,26 @@ interface TwinMapProps {
   onSelect: (selection: Selection) => void;
   // Address picked in the address lookup.
   place: { longitude: number; latitude: number } | null;
+  // The timeline under the map, which the controls
+  // move up for.
+  timeline: boolean;
 }
 
 const EMPTY: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
 
 // Margin around a fitted feature, on top of the
-// panel padding that the map already has.
-const FIT_PADDING = 80;
-// The panel covers the left of the map, so the
-// visual centre is moved to the free part.
-const PANEL_PADDING = { top: 0, bottom: 0, left: 420, right: 0 };
+// padding that keeps it clear of the panels.
+const FIT_PADDING = 60;
+// The rail, the header, the panel on the right and
+// the timeline cover the map; the visual centre is
+// the free part between them.
+const PANEL_PADDING = { top: 96, bottom: 110, left: 90, right: 430 };
+
+// One pulse of the rings, in milliseconds.
+const PING_MS = 1800;
 
 export default function TwinMap(props: TwinMapProps) {
-  const { outages, districts, network, risk, plan, visible, selection, onSelect, place } = props;
+  const { outages, districts, network, risk, plan, visible, selection, onSelect, place, timeline } = props;
   const container = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<Map | null>(null);
   const onSelectRef = useRef(onSelect);
@@ -60,12 +75,13 @@ export default function TwinMap(props: TwinMapProps) {
       zoom: 11.6,
       attributionControl: { compact: true }
     });
-    instance.addControl(new NavigationControl({ showCompass: false }), "top-right");
-    instance.addControl(new ScaleControl({ unit: "metric" }), "bottom-right");
+    instance.addControl(new NavigationControl({ showCompass: false }), "bottom-left");
+    instance.addControl(new ScaleControl({ unit: "metric" }), "bottom-left");
     instance.setPadding(PANEL_PADDING);
 
     instance.on("load", () => {
-      for (const name of ["districts", "risk", "network", "plan", "outages"]) {
+      tintBasemap(instance);
+      for (const name of ["districts", "risk", "network", "plan", "outages", "outage-points"]) {
         instance.addSource(name, { type: "geojson", data: EMPTY });
       }
       LAYERS.forEach((layer) => instance.addLayer(layer));
@@ -101,7 +117,12 @@ export default function TwinMap(props: TwinMapProps) {
     };
   }, []);
 
+  // Every outage also as a point, for its glow,
+  // its pulse and a dot that is easy to click.
+  const points = useMemo(() => outagePoints(outages), [outages]);
+
   useSourceData(map, "outages", outages);
+  useSourceData(map, "outage-points", points);
   useSourceData(map, "districts", districts);
   useSourceData(map, "network", network);
   useSourceData(map, "risk", risk);
@@ -116,6 +137,8 @@ export default function TwinMap(props: TwinMapProps) {
       layers.forEach((layer) => map.setLayoutProperty(layer, "visibility", visibility));
     }
   }, [map, visible]);
+
+  useEffect(() => (map ? pulse(map) : undefined), [map]);
 
   // Only a new selection moves the map; a refresh
   // of the data just keeps the highlight.
@@ -139,15 +162,17 @@ export default function TwinMap(props: TwinMapProps) {
     }
   }, [map, kind, id]);
 
-  // The picked address gets a pin and the map
-  // flies to it, close enough to see the street.
+  // The picked address gets a glowing pin and the
+  // map flies to it, close enough to see the street.
   const longitude = place?.longitude;
   const latitude = place?.latitude;
   useEffect(() => {
     if (!map || longitude === undefined || latitude === undefined) {
       return;
     }
-    const marker = new Marker({ color: "#b91c1c" }).setLngLat([longitude, latitude]).addTo(map);
+    const element = document.createElement("div");
+    element.className = "place-pin";
+    const marker = new Marker({ element }).setLngLat([longitude, latitude]).addTo(map);
     map.flyTo({ center: [longitude, latitude], zoom: 16 });
     return () => {
       marker.remove();
@@ -157,7 +182,7 @@ export default function TwinMap(props: TwinMapProps) {
   // MapLibre makes its container relative, so the
   // absolute positioning lives on a wrapper.
   return (
-    <div className="absolute inset-0">
+    <div className={`twin-map absolute inset-0 ${timeline ? "with-timeline" : ""}`}>
       <div ref={container} className="h-full w-full" />
     </div>
   );
@@ -169,4 +194,43 @@ function useSourceData(map: Map | null, source: string, data: GeoJSON.FeatureCol
       (map.getSource(source) as GeoJSONSource).setData(data);
     }
   }, [map, source, data]);
+}
+
+function outagePoints(outages: MapOutages | null): GeoJSON.FeatureCollection | null {
+  if (!outages) {
+    return null;
+  }
+  const features: GeoJSON.Feature[] = [];
+  for (const feature of outages.features) {
+    const centre = feature.geometry && centreOf(feature.geometry.coordinates);
+    if (centre) {
+      features.push({ type: "Feature", geometry: { type: "Point", coordinates: centre }, properties: feature.properties });
+    }
+  }
+  return { type: "FeatureCollection", features };
+}
+
+// Grows the rings of the breakdowns and fades them,
+// about 30 times a second; still for people who
+// asked their system for less motion.
+function pulse(map: Map): () => void {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    map.setPaintProperty(PING_LAYER, "circle-radius", 12);
+    map.setPaintProperty(PING_LAYER, "circle-stroke-opacity", 0.6);
+    return () => undefined;
+  }
+  let frame = 0;
+  let last = 0;
+  const step = (now: number) => {
+    frame = requestAnimationFrame(step);
+    if (now - last < 33) {
+      return;
+    }
+    last = now;
+    const phase = (now % PING_MS) / PING_MS;
+    map.setPaintProperty(PING_LAYER, "circle-radius", 6 + phase * 26);
+    map.setPaintProperty(PING_LAYER, "circle-stroke-opacity", 0.9 * (1 - phase));
+  };
+  frame = requestAnimationFrame(step);
+  return () => cancelAnimationFrame(frame);
 }

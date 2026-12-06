@@ -26,3 +26,10 @@ export function boundsOf(coordinates: unknown): LngLatBoundsLike | null {
 
   return Number.isFinite(minX) ? [[minX, minY], [maxX, maxY]] : null;
 }
+
+// Centre of the bounding box, where the glow of an
+// outage is drawn; close enough for the zones.
+export function centreOf(coordinates: unknown): [number, number] | null {
+  const bounds = boundsOf(coordinates) as [[number, number], [number, number]] | null;
+  return bounds ? [(bounds[0][0] + bounds[1][0]) / 2, (bounds[0][1] + bounds[1][1]) / 2] : null;
+}
