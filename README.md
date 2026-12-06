@@ -45,8 +45,8 @@ every step upserts, so nothing is duplicated.
 
 | Service | URL | What it serves |
 |---|---|---|
-| Web UI | http://localhost:8080 | Live map: outages, districts, network, KPI panel; scenarios and recommendations; AI assistant |
-| Twin API | http://localhost:8000/docs | `/api/summary`, `/api/outages`, `/api/districts`, `/api/network`, `/api/risk`, `/api/models`, `/api/recommendations`, `POST /api/scenarios`, `POST /api/assistant` |
+| Web UI | http://localhost:8080 | Live map: outages, districts, network, KPI panel, address lookup; scenarios, recommendations and repair windows; AI assistant; CSV and PDF reports |
+| Twin API | http://localhost:8000/docs | `/api/summary`, `/api/outages`, `/api/districts`, `/api/network`, `/api/risk`, `/api/models`, `/api/forecast`, `/api/addresses?q=`, `/api/recommendations`, `POST /api/scenarios`, `/api/repair-windows`, `/api/export/*.csv`, `POST /api/assistant` |
 | OGC API – Features | http://localhost:5050 | Collections `outages`, `network`, `districts`, `addresses` (pygeoapi) |
 
 The state of an outage comes from the `outage_status` view: `restored` when the last
@@ -54,6 +54,11 @@ poll no longer contains it, `published` before its start, `overdue` after the
 announced restoration time, otherwise `active`. Residents on district heating are
 estimated per building from the share of its dwellings heated by district heating
 (census 2011).
+
+The address lookup (`/api/addresses?q=Младост 3 бл. 351`) finds census addresses
+by street and number as people write them and returns the outages on the map that
+cover them, with the announced and the predicted restoration, and the risk of the
+cell.
 
 ## Risk model (K3)
 
@@ -111,6 +116,35 @@ the replaced pipe count as avoided).
 | 10 km | 10.8 % | 5.8 % | 0.0 % |
 | 20 km | 16.1 % | 14.6 % | 1.3 % |
 
+## Restoration time (K2) and accidents in the next 7 days (K4)
+
+- **K2.** The restoration of an outage is known when the first poll without it
+  came within an hour of its last sighting (`outages.gone_at`). The predicted
+  restoration scales the announced duration by the typical ratio of actual to
+  announced duration of the kind, a mean of log ratios shrunk towards 1, so with
+  few data it stays at the announced time. Every outage is predicted only from
+  those restored before it started; K2 is reported from 30 of them. The Wayback
+  captures are about 6 days apart, so the evaluation comes from the live collector
+  (none yet on 06.12.2026). The `outage_status` view reads the latest ratios
+  (`predicted_until`).
+- **K4.** The forecast of each of the next 7 days is the level of the last 90 days,
+  raised on cold days by the cold effect and the temperature forecast, with a
+  Poisson band. Backtested from every day after 01.09.2026 with the data before it:
+  mean absolute error of the weekly total 7.4 against 9.6 for the naive forecast
+  (the count of the last 7 days), 23 % lower (target 20 %).
+
+Both run in `app.model_job` and are stored in `model_runs`.
+
+## Repair windows and reports (ФИ9, ФИ10)
+
+A planned repair cuts the heating, so `/api/repair-windows?hours=8` picks the
+mildest working slot (8–18 h) of each of the next 7 days from the Open-Meteo
+forecast and ranks the days by degree-hours below 18 °C, listing the planned
+repairs on the map at the same time (in a district with `district=`). Outages,
+recommendations, scenarios and the forecast download as CSV from
+`/api/export/*.csv` (UTF-8 with BOM for Excel), and the "Отчет PDF" button of the
+UI prints a report of the state of the twin.
+
 ## AI assistant (proof of concept)
 
 A chat with tool calling in one of two modes, chosen at startup: by the Terraform
@@ -122,7 +156,8 @@ variable `assistant_provider` in Docker, or by `ASSISTANT_PROVIDER` on the host.
 | `bedrock` | Claude Sonnet 5.5 (`eu.anthropic.claude-sonnet-5-5`) | boto3, Bedrock Converse API | faster and more reliable answers; AWS credentials and Bedrock access needed |
 
 Both run the same tools, each a call to the public Twin API (summary, outages,
-districts, risk, recommendations, scenarios, model quality), so the assistant never
+districts, risk, recommendations, scenarios, model quality, address lookup,
+accident forecast, repair windows), so the assistant never
 reads the database and sees exactly what the map shows.
 
 - The answer lists the calls it rests on; the assistant only reads and simulates,
@@ -173,15 +208,16 @@ Wayback ───┴─► harmonise_job (collect step) ──► data/raw/... �
 | `weather_hours` | Open-Meteo, 92 days back and 7 days ahead | ~2 400 |
 | `risk_cells`, `risk_scores` | risk model, 500 m cells and their latest scores | 611 |
 | `plan_pieces` | network segments cut at the cell borders | 631 |
-| `model_runs` | every run of the models with its evaluation | grows |
+| `model_runs` | every run of the models (risk, restoration, forecast, plan) with its evaluation | grows |
 
 ## Tests
 
 Unit tests cover the toplo.bg parser and collector, the timeline of the outages,
-the risk features and K3, the planning model, the knapsack and the simulator, the
-assistant tools and both tool loops with fake models, and the validation of the
-API. Integration tests run the views, the upserts and the map layers on a real
-PostGIS and are skipped without `TEST_DATABASE_URL`. CI
+the risk features and K3, the planning model, the knapsack and the simulator, K2,
+K4, the repair windows, the CSV writer, the assistant tools and both tool loops
+with fake models, and the validation of the API. Integration tests run the views,
+the upserts, the map layers, the address lookup, the restoration model, the
+forecast and the CSV export on a real PostGIS and are skipped without `TEST_DATABASE_URL`. CI
 ([`.github/workflows/ci.yaml`](.github/workflows/ci.yaml)) runs both, `ruff check`
 and the build of the web UI on every push.
 
