@@ -1,8 +1,11 @@
 from typing import Any
+from datetime import datetime
+from zoneinfo import ZoneInfo
 from collections import defaultdict
 
 import httpx
 
+from app.plan.plan_config import TIMEZONE
 from app.assistant.assistant_config import DEFAULT_LIMIT, MAX_LIMIT
 
 # Plain words for the risk features, so the
@@ -13,6 +16,11 @@ FACTORS = {
     "repairs_decayed": "скорошни ремонти",
     "days_since_accident": "дни от последната авария"
 }
+
+# Timestamps the tools hand over, which the API
+# gives in UTC and the model reads as wall time.
+TIMES = ("starts_at", "ends_at", "expected_until", "predicted_until")
+LOCAL = ZoneInfo(TIMEZONE)
 
 # Both kinds of supply zone are one kind for the
 # model, which rarely needs the difference.
@@ -90,7 +98,8 @@ class AssistantTools:
         return {
             "count": len(rows),
             "outages": [
-                {key: row.get(key) for key in keys} for row in rows[:self._limit(limit)]
+                self._local({key: row.get(key) for key in keys})
+                for row in rows[:self._limit(limit)]
             ]
         }
 
@@ -244,7 +253,7 @@ class AssistantTools:
                     "district": row["district"],
                     "people_on_district_heating": row["heated_residents"],
                     "outages_now": [
-                        {key: outage.get(key) for key in keys}
+                        self._local({key: outage.get(key) for key in keys})
                         for outage in row["outages"]
                     ],
                     "risk_percentile": row["risk_percentile"]
@@ -270,7 +279,7 @@ class AssistantTools:
         windows = self._get("/api/repair-windows", params)
         return {
             "note": "ranked by degree-hours below 18 °C; fewer means less missed heat",
-            "windows": windows
+            "windows": [self._local(window) for window in windows]
         }
 
     def _cell(self, cell: dict[str, Any]) -> dict[str, Any]:
@@ -292,6 +301,15 @@ class AssistantTools:
 
     def _limit(self, limit: int) -> int:
         return max(1, min(int(limit), MAX_LIMIT))
+
+    def _local(self, row: dict[str, Any]) -> dict[str, Any]:
+        # Sofia wall time with its offset, so an hour
+        # is quoted as people see it on the clock.
+        return {
+            key: datetime.fromisoformat(value).astimezone(LOCAL).isoformat(timespec="minutes")
+            if key in TIMES and isinstance(value, str) else value
+            for key, value in row.items()
+        }
 
     def _get(self, path: str, params: dict[str, Any] | None = None) -> Any:
         response = self._client.get(path, params=params)

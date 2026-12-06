@@ -52,7 +52,10 @@ def api(seen: list[httpx.Request] | None = None) -> httpx.Client:
         if request.url.path == "/api/addresses":
             return httpx.Response(200, json=ADDRESSES)
         if request.url.path == "/api/repair-windows":
-            return httpx.Response(200, json=[{"starts_at": "x", "degree_hours": 10}])
+            return httpx.Response(200, json=[{
+                "starts_at": "2026-12-09T08:00:00Z", "ends_at": "2026-12-09T16:00:00Z",
+                "degree_hours": 10
+            }])
         if request.url.path == "/api/scenarios":
             return httpx.Response(200, json={
                 "base": {"k1": 1}, "result": {"k1": 2}, "replaced_km": 0.9,
@@ -245,7 +248,8 @@ def test_address_tool_says_whether_an_outage_covers_the_address():
 
     assert seen[-1].url.params["q"] == "Беласица 5"
     assert result["addresses"][0]["address"] == "УЛ.БЕЛАСИЦА 5"
-    assert result["addresses"][0]["outages_now"][0]["predicted_until"].endswith("20:00:00Z")
+    # The API speaks UTC; the model gets Sofia time.
+    assert result["addresses"][0]["outages_now"][0]["predicted_until"] == "2026-12-06T22:00+02:00"
 
 
 def test_repair_window_tool_passes_the_district_only_when_given():
@@ -257,3 +261,11 @@ def test_repair_window_tool_passes_the_district_only_when_given():
 
     assert dict(seen[0].url.params) == {"hours": "4"}
     assert dict(seen[1].url.params) == {"hours": "8", "district": "Младост"}
+
+
+def test_repair_windows_reach_the_model_in_sofia_time():
+    result = AssistantTools(api()).run("get_repair_windows", {})
+
+    window = result["windows"][0]
+    assert (window["starts_at"], window["ends_at"]) == ("2026-12-09T10:00+02:00", "2026-12-09T18:00+02:00")
+    assert window["degree_hours"] == 10
