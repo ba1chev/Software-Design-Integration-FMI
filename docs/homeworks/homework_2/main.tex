@@ -88,8 +88,8 @@ toplo.bg на всеки 15~мин и пази всяка промяна, за �
 
 Архитектурата следва референтния модел от лекциите в пет слоя (фиг.~\ref{fig:arch}):
 физически свят и източници, приемане на данните, ядро на двойника, услуги и
-потребителско изживяване. Сигурността, качеството на данните и наблюдаемостта
-минават през всички слоеве. Слоевете общуват само през ясни интерфейси:
+потребителско изживяване. Сигурността, качеството на данните, наблюдаемостта и
+управлението на данните минават през всички слоеве. Слоевете общуват само през ясни интерфейси:
 колекторите пишат в хранилището, услугите четат и пишат през ядрото, а
 интерфейсът и AI асистентът ползват само публичните API.
 
@@ -113,11 +113,10 @@ toplo.bg на всеки 15~мин и пази всяка промяна, за �
   \node[lbl] at ($(\l.west)+(0.12,0)$) {\t};
 
 % 01 Източници
-\node[box, text width=1.98cm, minimum height=1.2cm] (s1) at (-3.78,0) {Карта на авариите\\toplo.bg (15~мин)};
-\node[box, text width=1.98cm, minimum height=1.2cm] (s2) at (-1.39,0) {Open-Meteo\\(почасово, прогноза)};
-\node[box, text width=1.98cm, minimum height=1.2cm] (s3) at (1.00,0) {Sofiaplan: мрежа ОУП 2009, райони, адреси с население};
-\node[box, text width=1.98cm, minimum height=1.2cm] (s4) at (3.39,0) {Wayback Machine\\история на картата};
-\node[box, text width=1.98cm, minimum height=1.2cm] (s5) at (5.78,0) {OpenStreetMap\\сгради, улици};
+\node[box, text width=2.3cm, minimum height=1.2cm] (s1) at (-3.60,0) {Карта на авариите\\toplo.bg (15~мин)};
+\node[box, text width=2.3cm, minimum height=1.2cm] (s2) at (-0.95,0) {Open-Meteo\\(почасово, прогноза)};
+\node[box, text width=2.3cm, minimum height=1.2cm] (s3) at (1.75,0) {Sofiaplan: мрежа ОУП 2009, райони, адреси с население};
+\node[box, text width=2.3cm, minimum height=1.2cm] (s4) at (4.60,0) {Wayback Machine\\история на картата};
 
 % 02 Приемане
 \node[box, text width=4.26cm] (c1) at (-2.50,1.8) {Колектори (httpx, планировчик)\\сурови snapshot-и при промяна};
@@ -135,14 +134,14 @@ toplo.bg на всеки 15~мин и пази всяка промяна, за �
 \node[box, text width=1.56cm] (v5) at (4.30,5.4) {Twin API\\(FastAPI)};
 
 % 05 Изживяване
-\node[box, text width=8.51cm] (u1) at (-0.375,7.2) {Уеб интерфейс: React, MapLibre GL, deck.gl, ECharts\\карта, табла, сценарии, справка по адрес};
+\node[box, text width=8.51cm] (u1) at (-0.375,7.2) {Уеб интерфейс: React, MapLibre GL, Tailwind\\карта, табла, сценарии, справка по адрес};
 \node[box, text width=2.36cm] (u2) at (5.60,7.2) {AI асистент\\Ollama или Bedrock\\tool calling към API};
 
 % Странична лента
-\node[side, minimum height=8.65cm, text width=1.75cm] (x) at (8.2,3.6) {\textbf{Хоризон-}\\\textbf{тално}\\[6pt]качество на данните\\[6pt]сигурност и роли\\[6pt]логове и наблюда-\\емост\\[6pt]Terraform\\и Docker\\[6pt]тестове};
+\node[side, minimum height=8.65cm, text width=1.75cm] (x) at (8.2,3.6) {\textbf{Хоризон-}\\\textbf{тално}\\[6pt]качество на данните\\[6pt]сигурност и роли\\[6pt]логове и наблюда-\\емост\\[6pt]управление на данните\\[6pt]Terraform\\и Docker\\[6pt]тестове};
 
 % Потоци: източници -> приемане
-\foreach \s/\c in {s1/c1, s2/c1, s3/c2, s4/c2, s5/c2}
+\foreach \s/\c in {s1/c1, s2/c1, s3/c2, s4/c2}
   \draw[ar] (\s.north) -- (\s.north |- \c.south);
 \draw[ar] (c1) -- (c2);
 
@@ -183,7 +182,7 @@ toplo.bg на всеки 15~мин и пази всяка промяна, за �
 \bottomrule
 \endlastfoot
 Колектори &
-Периодично четат източниците: toplo.bg на 15~мин, архива му в Wayback Machine при всяко зареждане (само новите снимки), Open-Meteo на час, Sofiaplan и OSM еднократно. Пазят суровите данни и лог на всяко четене. &
+Периодично четат източниците: toplo.bg на 15~мин, архива му в Wayback Machine при всяко зареждане (само новите снимки), Open-Meteo на час, Sofiaplan еднократно. Пазят суровите данни и лог на всяко четене. &
 HTTP $\rightarrow$ snapshot-и (JSON/GeoJSON), \texttt{polls.jsonl} & 1--3 \\
 \addlinespace[2pt]
 Хармонизация и качество &
@@ -269,8 +268,8 @@ OGC стандарт & OGC API -- Features чрез pygeoapi &
 AI асистент & Ollama, qwen3:14b (резерва: qwen3.5:9b); Claude Sonnet 5.5 в Amazon Bedrock &
 По подразбиране локален модел с tool calling: данните не напускат машината и няма разходи за API. При стартиране може да се избере Claude в Bedrock (през boto3 и AWS credentials на машината), който отговаря по-бързо и по-надеждно. Ползваме директно клиента на Ollama вместо LangChain, за да няма излишен слой; асистентът е PoC. \\
 \addlinespace[2pt]
-Интерфейс & React + Vite + TypeScript, MapLibre GL, deck.gl, ECharts, Tailwind + shadcn/ui &
-Интерактивна векторна карта с 3D сгради, heatmap и плъзгач по времето (deck.gl), табла и сравнение на сценарии. Streamlit отпадна заради ограничения интерфейс. \\
+Интерфейс & React + Vite + TypeScript, MapLibre GL, Tailwind &
+Интерактивна векторна карта с тематични слоеве (прекъсвания, риск, мрежа, райони), табла с показателите и сравнение на сценарии; MapLibre GL е с отворен лиценз. Streamlit отпадна заради ограничения интерфейс. \\
 \addlinespace[2pt]
 Разработка & Git, Terraform, Docker, pytest, ruff &
 Стартиране с една команда (\texttt{terraform apply} пуска всички компоненти в Docker); тестове на парсерите (сайтът може да промени формата си) и на моделите. \\
@@ -292,7 +291,7 @@ AI асистент & Ollama, qwen3:14b (резерва: qwen3.5:9b); Claude Son
 \midrule
 05.12--17.12 & Колектор на toplo.bg (работи), обхват и архитектура (ДР1, ДР2). & Натрупана история, одобрен план \\
 \addlinespace[2pt]
-18.12--24.12 & Скелет на проекта, Terraform и Docker; схема в PostGIS; зареждане на Sofiaplan, OSM и Open-Meteo. & MS1: всички източници в PostGIS \\
+18.12--24.12 & Скелет на проекта, Terraform и Docker; схема в PostGIS; зареждане на Sofiaplan и Open-Meteo. & MS1: всички източници в PostGIS \\
 \addlinespace[2pt]
 25.12--31.12 & Хармонизация и състояния на прекъсванията; pygeoapi колекции; карта с активните прекъсвания. & MS2: жива карта със засегнатите жители (К5) \\
 \addlinespace[2pt]
